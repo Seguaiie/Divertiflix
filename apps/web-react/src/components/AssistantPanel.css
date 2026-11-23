@@ -29,6 +29,19 @@
   .ac-why { font-size: 0.8125rem; color: var(--accent-hi); margin-top: 2px; }
   .ac-actions { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
   .as-steps { font-size: 0.75rem; color: var(--text-3); }
+  .ac { animation: rise-in var(--dur-3) var(--ease) both; }
+  .as-model { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 0.6875rem; font-weight: 600;
+    letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-hi); background: color-mix(in oklab, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent); }
+  .as-model svg { width: 13px; height: 13px; }
+  .as-msg.bot > p.as-say { font-size: 1.0625rem; line-height: 1.5; color: var(--text); }
+  .as-follow { font-size: 0.75rem; color: var(--text-3); font-style: italic; }
+  .as-think { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+  .as-orb { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--brand-gradient); box-shadow: 0 0 18px color-mix(in oklab, var(--accent) 55%, transparent);
+    animation: orb 1.6s ease-in-out infinite; }
+  @keyframes orb { 0%, 100% { scale: 0.8; opacity: 0.7; } 50% { scale: 1.05; opacity: 1; } }
+  .as-think-text { color: var(--text-2); font-size: 0.875rem; animation: rise-in var(--dur-2) var(--ease); }
+  @media (prefers-reduced-motion: reduce) { .as-orb, .ac, .as-think-text { animation: none; } }
   .as-typing { display: inline-flex; gap: 5px; padding: 6px 0; }
   .as-typing span:not(.visually-hidden) { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); animation: bounce 1.2s ease-in-out infinite; }
   .as-typing span:nth-child(2) { animation-delay: 0.15s; } .as-typing span:nth-child(3) { animation-delay: 0.3s; }

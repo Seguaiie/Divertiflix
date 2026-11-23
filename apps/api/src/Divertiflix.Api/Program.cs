@@ -50,6 +50,10 @@ builder.Services.AddSingleton<LoginThrottle>();
 builder.Services.AddSingleton<MqttStatus>();
 builder.Services.AddScoped<HomeService>();
 builder.Services.AddScoped<AssistantService>();
+// Modèle de langage de l'assistant (Assistant:Llm). Sans réglage : analyseur à règles seul, comme avant.
+var llm = builder.Configuration.GetSection("Assistant:Llm").Get<AssistantLlmOptions>() ?? new AssistantLlmOptions();
+builder.Services.AddSingleton(llm);
+builder.Services.AddHttpClient<AssistantBrain>(c => c.Timeout = TimeSpan.FromSeconds(Math.Max(5, llm.TimeoutSeconds) + 5));
 builder.Services.AddScoped<Notifier>();
 builder.Services.AddScoped<Audit>();
 builder.Services.AddScoped<AudiobookshelfCatalog>();

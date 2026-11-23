@@ -36,6 +36,10 @@
 #   PUSH_VAPID_SUBJECT=      mailto: ou URL du site exigé par la norme Web Push ; mémorisé (Push__Subject)
 #   TRUSTED_PROXY=     adresse du mandataire devant Divertiflix (ex. 192.168.8.240 pour Traefik) : nginx lit alors l'adresse réelle des
 #                      visiteurs dans X-Forwarded-For (limites de débit par personne, pas par mandataire) ; mémorisé dans .env
+#   ASSISTANT_LLM_URL=  serveur Ollama de l'assistant (ex. http://192.168.8.168:11434) : l'assistant comprend alors les envies floues et la
+#                      conversation ; mémorisé (Assistant__Llm__Url, Provider=ollama). Sans lui, analyseur à règles seul.
+#   ASSISTANT_LLM_MODEL= modèle (défaut qwen2.5:3b) ; mémorisé (Assistant__Llm__Model)
+#   ASSISTANT_LLM_API_KEY= clé de l'API Claude (Provider=anthropic, la demande sort alors du réseau) ; mémorisée (600), jamais envoyée au navigateur
 #   APP_USER=divertiflix
 # Idempotent : relancer le script redéploie la dernière version sans toucher aux secrets ni à la base.
 # HTTPS : le site nginx est réécrit à chaque exécution, mais DOMAIN et CERTBOT_EMAIL (ni l'un ni l'autre n'est un secret) sont enregistrés
@@ -158,6 +162,10 @@ MQTT_BIND=${MQTT_BIND:-127.0.0.1}
 [ -z "${JELLYSEERR_API_KEY:-}" ] || env_set Jellyseerr__ApiKey "$JELLYSEERR_API_KEY"
 [ -z "${NTFY_TOPIC:-}" ] || env_set Ntfy__Topic "$NTFY_TOPIC"
 [ -z "${NTFY_TOKEN:-}" ] || env_set Ntfy__Token "$NTFY_TOKEN"
+# Modèle de langage de l'assistant : Ollama local par défaut, API Claude si une clé est fournie. Mêmes règles (fourni une fois, puis relu).
+[ -z "${ASSISTANT_LLM_URL:-}" ] || { env_set Assistant__Llm__Url "${ASSISTANT_LLM_URL%/}"; env_set Assistant__Llm__Provider ollama; }
+[ -z "${ASSISTANT_LLM_MODEL:-}" ] || env_set Assistant__Llm__Model "$ASSISTANT_LLM_MODEL"
+[ -z "${ASSISTANT_LLM_API_KEY:-}" ] || { env_set Assistant__Llm__ApiKey "$ASSISTANT_LLM_API_KEY"; env_set Assistant__Llm__Provider anthropic; }
 [ -z "${PUSH_VAPID_PUBLIC_KEY:-}" ] || env_set Push__PublicKey "$PUSH_VAPID_PUBLIC_KEY"
 [ -z "${PUSH_VAPID_PRIVATE_KEY:-}" ] || env_set Push__PrivateKey "$PUSH_VAPID_PRIVATE_KEY"
 [ -z "${PUSH_VAPID_SUBJECT:-}" ] || env_set Push__Subject "$PUSH_VAPID_SUBJECT"

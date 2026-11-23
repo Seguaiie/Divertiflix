@@ -25,7 +25,7 @@ public class HomeController(DivertiflixDbContext db, HomeService home, Assistant
     public async Task<ActionResult<ChatResponse>> Chat(ChatRequest req, CancellationToken ct)
     {
         if (!await Owns(req.ProfileId)) return NotFound();
-        return await assistant.AskAsync(req.ProfileId, req.Message, ct);
+        return await assistant.AskAsync(req.ProfileId, req.Message, ct, req.Locale, req.History);
     }
 
     private Task<bool> Owns(Guid profileId) => db.Profiles.AnyAsync(p => p.Id == profileId && p.UserId == User.UserId());

@@ -2712,6 +2712,7 @@ export interface components {
             profileId: string;
             message: string;
             locale: string | null;
+            history?: string[] | null;
         };
         ChatResponse: {
             reply: string;
@@ -2720,6 +2721,8 @@ export interface components {
             understood: components["schemas"]["ChipDto"][];
             steps: components["schemas"]["ChatStep"][];
             cards: components["schemas"]["CardDto"][];
+            message?: string | null;
+            model?: string | null;
         };
         ChatStep: {
             key: string;

@@ -3415,6 +3415,16 @@
           "locale": {
             "type": "string",
             "nullable": true
+          },
+          "history": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6
           }
         }
       },
@@ -3457,6 +3467,18 @@
             "items": {
               "$ref": "#/components/schemas/CardDto"
             }
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

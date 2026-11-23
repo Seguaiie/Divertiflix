@@ -94,14 +94,17 @@ public record PlaybackDto(Guid TitleId, string Url, StreamKind Kind, int StartSe
 
 // ------------------------------------------------------------------ Assistant
 
-public record ChatRequest([Required] Guid ProfileId, [Required, MaxLength(500)] string Message, [MaxLength(5)] string? Locale);
+/// <summary>History : messages précédents de la personne dans la conversation (les plus récents en dernier), pour que « plutôt court » précise la demande d'avant. Rien n'est conservé côté serveur.</summary>
+public record ChatRequest([Required] Guid ProfileId, [Required, MaxLength(500)] string Message, [MaxLength(5)] string? Locale, [MaxLength(6)] List<string>? History = null);
 public record ChipDto(string Kind, string Label);
 public record ChatStep(string Key, int? Count);
 /// <summary>
 /// Réponse structurée : le client rédige la phrase (FR/EN) à partir de Reply et de ses paramètres.
 /// Reply : found, relaxed, nothing, similar, similarUnknown, surprise, help.
+/// Message : phrase rédigée par le modèle de langage (si configuré et si la réponse contient des titres), sinon null et le client rédige.
+/// Model : modèle de langage consulté pour comprendre la demande, sinon null (analyseur à règles seul).
 /// </summary>
-public record ChatResponse(string Reply, string? Param, string? UnknownTitle, IReadOnlyList<ChipDto> Understood, IReadOnlyList<ChatStep> Steps, IReadOnlyList<CardDto> Cards);
+public record ChatResponse(string Reply, string? Param, string? UnknownTitle, IReadOnlyList<ChipDto> Understood, IReadOnlyList<ChatStep> Steps, IReadOnlyList<CardDto> Cards, string? Message = null, string? Model = null);
 
 // ------------------------------------------------------------------ Demandes, notifications, support
 

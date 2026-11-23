@@ -54,6 +54,29 @@ Si aucun titre ne respecte tous les critères, l'assistant assouplit durée et �
 ces critères levés, seulement ce que le titre respecte vraiment. Un « comme X » inconnu est avoué. Aucune conversation n'est conservée : la
 réponse est calculée à chaque message.
 
+## Modèle de langage (optionnel)
+
+Sans réglage, l'assistant fonctionne comme décrit ci-dessus. Avec `Assistant:Llm` (variables `Assistant__Llm__Provider`, `__Url`, `__Model`,
+`__ApiKey`), un modèle de langage s'ajoute à l'analyseur, dans `AssistantBrain` :
+
+- **Il comprend, il ne choisit pas.** Le modèle traduit l'envie floue (« un truc qui fait peur mais pas trop », « pour me détendre ») et la
+  suite de la conversation (« en fait plutôt des robots ») en genres, ambiances, évitements et titre de référence. Les titres viennent toujours
+  du moteur, avec le goût du profil : aucune hallucination de titre possible.
+- **Vocabulaire fermé.** Avec Ollama, la sortie est contrainte par un schéma JSON dont les valeurs sont des énumérations tirées du catalogue
+  (décodage contraint) ; avec Claude, la sortie est validée. Toute valeur hors catalogue est jetée, et un critère à la fois voulu et évité est
+  traité comme évité.
+- **Fusion.** Les règles gardent durées, époques, types et négations explicites (précises sur les nombres) ; le modèle ajoute les genres et
+  ambiances déduits. Le modèle n'est pas consulté pour « surprends-moi » ni pour un « comme X » déjà reconnu.
+- **Conversation.** Le portail renvoie les 4 dernières demandes avec la nouvelle (`history`). Rien n'est conservé côté serveur.
+- **Panne.** Délai dépassé ou serveur absent : réponse par les règles seules, et le modèle n'est réessayé qu'après une minute (disjoncteur).
+  Les réponses du modèle sont mises en cache 30 minutes (même demande, même conversation, même catalogue).
+- **Affichage.** La réponse porte `message` (phrase du modèle, seulement s'il y a des titres) et `model` ; le panneau affiche « Compris par
+  qwen2.5:3b », les critères compris en puces et l'étape « le modèle de langage » dans « Consulté ».
+
+Déploiement retenu : VM `ollama` (Proxmox 114, 12 vCPU, 16 Go, Debian 12), Ollama 0.40, `qwen2.5:3b` (environ 7 s par demande sur CPU
+sans AVX2, moins avec un cache chaud), port 11434 ouvert seulement à l'API et au réseau de gestion. `install-serveur.sh` :
+`ASSISTANT_LLM_URL=http://192.168.8.168:11434`. Pour Claude : `ASSISTANT_LLM_API_KEY` et `ASSISTANT_LLM_MODEL` (la demande sort alors du réseau).
+
 ## Évaluation
 
 Voir [evaluation-movielens.md](evaluation-movielens.md), produite par `dotnet run --project tools/recsys-eval -- --out docs/evaluation-movielens.md`.

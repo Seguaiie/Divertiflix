@@ -33,6 +33,26 @@ describe('AssistantPanel', () => {
     expect(screen.getByText(/Thriller/, { selector: '.ac-why' })).toBeInTheDocument()
   })
 
+  it('avec un modèle de langage : affiche sa phrase et le modèle, et renvoie les demandes précédentes pour préciser', async () => {
+    const user = userEvent.setup()
+    const card = makeCard({ reason: { type: 'matches', titleId: null, title: null, genre: null, tags: ['robot'] } })
+    const { calls } = mockApi({
+      '/api/home': home,
+      'POST /api/assistant/chat': reply({ message: 'Changement de cap : place aux robots.', model: 'qwen2.5:3b', steps: [{ key: 'llm', count: null }], cards: [card] }),
+    })
+    renderApp(<><Open /><AssistantPanel /></>)
+    const input = await screen.findByLabelText('Votre message à l\'assistant')
+    await user.type(input, 'un film d\'horreur')
+    await user.click(screen.getByRole('button', { name: 'Envoyer' }))
+    expect((await screen.findAllByText('Changement de cap : place aux robots.')).length).toBe(2)
+    expect(screen.getByText('Compris par qwen2.5:3b')).toBeInTheDocument()
+    expect(screen.getByText(/le modèle de langage qwen2.5:3b/)).toBeInTheDocument()
+    await user.type(input, 'plutôt des robots')
+    await user.click(screen.getByRole('button', { name: 'Envoyer' }))
+    await waitFor(() => expect(calls.filter(c => c.path === '/api/assistant/chat').length).toBe(2))
+    expect(calls.filter(c => c.path === '/api/assistant/chat')[1].body).toMatchObject({ message: 'plutôt des robots', history: ['un film d\'horreur'] })
+  })
+
   it('une suggestion s\'envoie d\'un clic', async () => {
     const user = userEvent.setup()
     const { calls } = mockApi({ '/api/home': home, 'POST /api/assistant/chat': reply({ reply: 'nothing' }) })
