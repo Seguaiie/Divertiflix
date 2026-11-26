@@ -1,12 +1,12 @@
 # Inventaire Proxmox
 
-Genere automatiquement chaque nuit a minuit par `check_and_regen_wiki.py`-like cron (`export_proxmox_doc.py`, sur le serveur web). Les VMs de test (nom contenant "test") sont exclues de cet inventaire.
+Genere automatiquement chaque nuit a minuit (cron `export_proxmox_doc.py` sur le serveur web). Les VMs de test (nom contenant "test") sont exclues de cet inventaire.
 
 ## Noeud `proxmoxdiv`
 
 - Statut : online
-- CPU : 32 coeurs, charge actuelle 8.3%
-- Memoire : 251.8 GiB totale, 137.8 GiB utilisee
+- CPU : 32 coeurs, charge actuelle 11.2%
+- Memoire : 251.8 GiB totale, 137.7 GiB utilisee
 - Disque (local) : 93.9 GiB totale, 39.6 GiB utilisee
 
 ## Machines virtuelles (QEMU)
@@ -37,9 +37,9 @@ Genere automatiquement chaque nuit a minuit par `check_and_regen_wiki.py`-like c
 | Nom | Type | Contenu | Utilise | Total | Partage |
 |---|---|---|---|---|---|
 | BackupServer | pbs | backup | 102.8 GiB | 495.9 GiB | oui |
-| Main_storage | lvmthin | images,rootdir | 314.6 GiB | 1828.9 GiB | non |
-| audiobookshelf | nfs | rootdir,images,vztmpl,backup | 6.7 GiB | 148.7 GiB | oui |
-| local | dir | images,import,backup,vztmpl,rootdir,iso,snippets | 39.6 GiB | 93.9 GiB | non |
+| Main_storage | lvmthin | images,rootdir | 314.7 GiB | 1828.9 GiB | non |
+| audiobookshelf | nfs | vztmpl,backup,rootdir,images | 6.7 GiB | 148.7 GiB | oui |
+| local | dir | rootdir,iso,snippets,import,images,vztmpl,backup | 39.6 GiB | 93.9 GiB | non |
 | local-lvm | lvmthin | images,rootdir | 0.0 GiB | 428.0 GiB | non |
 
 *VMs de test exclues de cet inventaire : test-Emil, test-abdou, test-maxo.*
