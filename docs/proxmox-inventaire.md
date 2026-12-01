@@ -5,8 +5,8 @@ Genere automatiquement chaque nuit a minuit (cron `export_proxmox_doc.py` sur le
 ## Noeud `proxmoxdiv`
 
 - Statut : online
-- CPU : 32 coeurs, charge actuelle 9.2%
-- Memoire : 251.8 GiB totale, 144.6 GiB utilisee
+- CPU : 32 coeurs, charge actuelle 43.7%
+- Memoire : 251.8 GiB totale, 83.9 GiB utilisee
 - Disque (local) : 93.9 GiB totale, 39.6 GiB utilisee
 
 ## Machines virtuelles (QEMU)
@@ -22,7 +22,7 @@ Genere automatiquement chaque nuit a minuit (cron `export_proxmox_doc.py` sur le
 | 110 | freepbx | running | 2 | 4.0 GiB | 32.0 GiB |
 | 111 | mosquitto | running | 1 | 1.0 GiB | 10.0 GiB |
 | 112 | metrics | running | 2 | 4.0 GiB | 30.0 GiB |
-| 113 | ClientWIN11 | running | 2 | 6.3 GiB | 64.0 GiB |
+| 113 | ClientWIN11 | stopped | 2 | 6.3 GiB | 64.0 GiB |
 | 114 | ollama | running | 12 | 16.0 GiB | 40.0 GiB |
 | 1001 | docker-host | running | 4 | 16.0 GiB | 20.0 GiB |
 
@@ -30,16 +30,16 @@ Genere automatiquement chaque nuit a minuit (cron `export_proxmox_doc.py` sur le
 
 | VMID | Nom | Statut | vCPU | RAM | Disque |
 |---|---|---|---|---|---|
-| 108 | debian | stopped | 1 | 2.0 GiB | 2.0 GiB |
+| 108 | debian | running | 1 | 2.0 GiB | 1.9 GiB |
 
 ## Stockage
 
 | Nom | Type | Contenu | Utilise | Total | Partage |
 |---|---|---|---|---|---|
 | BackupServer | pbs | backup | 102.8 GiB | 495.9 GiB | oui |
-| Main_storage | lvmthin | rootdir,images | 316.8 GiB | 1828.9 GiB | non |
-| audiobookshelf | nfs | vztmpl,backup,rootdir,images | 6.7 GiB | 148.7 GiB | oui |
-| local | dir | vztmpl,backup,rootdir,snippets,import,iso,images | 39.6 GiB | 93.9 GiB | non |
+| Main_storage | lvmthin | rootdir,images | 316.0 GiB | 1828.9 GiB | non |
+| audiobookshelf | nfs | vztmpl,images,rootdir,backup | 6.7 GiB | 148.7 GiB | oui |
+| local | dir | rootdir,images,iso,snippets,backup,import,vztmpl | 39.6 GiB | 93.9 GiB | non |
 | local-lvm | lvmthin | images,rootdir | 0.0 GiB | 428.0 GiB | non |
 
 *VMs de test exclues de cet inventaire : test-Emil, test-abdou, test-maxo.*
