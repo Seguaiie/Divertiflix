@@ -1,0 +1,22 @@
+[Unit]
+Description=DHT11 -> MQTT (Divertiflix)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dht11
+Group=gpio
+EnvironmentFile=/etc/divertiflix/dht11.env
+ExecStart=/opt/divertiflix-dht11/venv/bin/python /opt/divertiflix-dht11/dht11.py
+Restart=always
+RestartSec=5
+# Durcissement : le service n'a besoin que du GPIO et du réseau.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+SupplementaryGroups=gpio
+
+[Install]
+WantedBy=multi-user.target

@@ -73,6 +73,7 @@ import { Icon } from '../../shared/icon';
             @if ((store.stats()?.requestsPending ?? 0) > 0) { <span class="count tnum" [attr.aria-label]="store.stats()!.requestsPending + ' en attente'">{{ store.stats()!.requestsPending }}</span> }</a>
           <a class="item" routerLink="/tickets" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="tickets" />Billets d'aide
             @if ((store.stats()?.ticketsOpen ?? 0) > 0) { <span class="count tnum" [attr.aria-label]="store.stats()!.ticketsOpen + ' ouverts'">{{ store.stats()!.ticketsOpen }}</span> }</a>
+          <a class="item" routerLink="/sensors" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="radio" />Capteurs</a>
           @if (auth.isAdmin()) {
             <a class="item" routerLink="/users" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="users" />Utilisateurs</a>
             <a class="item" routerLink="/services" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="server" />Services</a>

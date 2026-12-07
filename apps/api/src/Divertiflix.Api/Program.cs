@@ -34,6 +34,9 @@ builder.Services.Configure<JellyfinOptions>(builder.Configuration.GetSection("Je
 builder.Services.AddHttpClient<JellyfinClient>(c => c.Timeout = TimeSpan.FromMinutes(3));
 builder.Services.AddScoped<JellyfinCatalog>();
 builder.Services.AddHostedService<JellyfinSyncService>();
+// Station de capteurs (Raspberry Pi « homepi », DHT11 + HC-SR04) : lue par l'API pour la page Capteurs du back-office.
+builder.Services.Configure<IotOptions>(builder.Configuration.GetSection("Iot"));
+builder.Services.AddHttpClient<HomePiClient>(c => c.Timeout = TimeSpan.FromSeconds(8));
 
 // En production : journaux JSON (une ligne par évènement, avec RequestId) pour la centralisation des journaux.
 if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing")) builder.Logging.AddJsonConsole();

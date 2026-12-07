@@ -14,6 +14,7 @@ export const routes: Routes = [
       { path: 'catalog', title: 'Catalogue · Divertiflix', loadComponent: () => import('./pages/catalog/catalog').then(m => m.Catalog) },
       { path: 'requests', title: 'Demandes · Divertiflix', loadComponent: () => import('./pages/requests/requests').then(m => m.Requests) },
       { path: 'tickets', title: "Billets d'aide · Divertiflix", loadComponent: () => import('./pages/tickets/tickets').then(m => m.Tickets) },
+      { path: 'sensors', title: 'Capteurs · Divertiflix', loadComponent: () => import('./pages/sensors/sensors').then(m => m.Sensors) },
       { path: 'users', title: 'Utilisateurs · Divertiflix', canActivate: [adminGuard], loadComponent: () => import('./pages/users/users').then(m => m.Users) },
       { path: 'services', title: 'Services · Divertiflix', canActivate: [adminGuard], loadComponent: () => import('./pages/services/services').then(m => m.Services) },
       { path: 'infrastructure', pathMatch: 'full', redirectTo: 'services' },   // ancien nom de la page
