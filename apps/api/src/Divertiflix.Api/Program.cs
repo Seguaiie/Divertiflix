@@ -28,6 +28,11 @@ builder.Services.AddSingleton<ActiveDirectoryAuth>();
 builder.Services.Configure<AudiobookshelfOptions>(builder.Configuration.GetSection("Audiobookshelf"));
 builder.Services.AddHttpClient<AudiobookshelfClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddSingleton<AudiobookshelfSessions>();
+// Jellyfin (films et séries) : catalogue synchronisé et lecture HLS relayée par l'API ; inactif tant que Jellyfin__ApiKey n'est pas fourni.
+builder.Services.Configure<JellyfinOptions>(builder.Configuration.GetSection("Jellyfin"));
+builder.Services.AddHttpClient<JellyfinClient>(c => c.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddScoped<JellyfinCatalog>();
+builder.Services.AddHostedService<JellyfinSyncService>();
 
 // En production : journaux JSON (une ligne par évènement, avec RequestId) pour la centralisation des journaux.
 if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing")) builder.Logging.AddJsonConsole();
@@ -171,6 +176,7 @@ if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.UseCors();
 MediaEndpoints.Map(app);
 AudiobookshelfEndpoints.Map(app);
+JellyfinEndpoints.Map(app);
 MlbMediaEndpoints.Map(app);
 // Un service auto-hébergé tombe ou revient : alerte ntfy (si un sujet est configuré).
 app.Services.GetRequiredService<HomeServicesMonitor>().Changed += app.Services.GetRequiredService<NtfyAlerts>().ServiceChangedAsync;

@@ -157,6 +157,8 @@ public record AudiobookItemDto(
     [MaxLength(60)] string? Genre);
 public record AudiobookshelfSyncRequest([Required, MaxLength(5000)] List<AudiobookItemDto> Items);
 public record AudiobookshelfSyncResult(int Created, int Updated);
+/// <summary>Synchronisation Jellyfin : titres créés, mis à jour, et retirés de la lecture (plus dans Jellyfin).</summary>
+public record JellyfinSyncResult(int Created, int Updated, int Removed);
 
 // ------------------------------------------------------------------ MLB (onglet « Domingo »)
 public record MlbTeamDto(int Id, string Name, string Abbreviation, int? Score, bool IsWinner, string? Record, string LogoUrl, int? Hits = null, int? Errors = null);

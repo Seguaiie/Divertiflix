@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Divertiflix.Api.Controllers;
 
 [ApiController, Route("api/titles"), Authorize]
-public class TitlesController(DivertiflixDbContext db, HomeService home, StreamSigner signer, AudiobookshelfClient abs, AudiobookshelfSessions absSessions, AudiobookshelfAccounts absAccounts) : ControllerBase
+public class TitlesController(DivertiflixDbContext db, HomeService home, StreamSigner signer, AudiobookshelfClient abs, AudiobookshelfSessions absSessions, AudiobookshelfAccounts absAccounts, JellyfinClient jf) : ControllerBase
 {
     private const int MaxPage = 100_000;
 
@@ -119,6 +119,20 @@ public class TitlesController(DivertiflixDbContext db, HomeService home, StreamS
             absSessions.Track(session.Id, userToken);
             var (absToken, absExpires) = signer.Sign(User.UserId(), session.Id, TimeSpan.FromHours(6));
             return new PlaybackDto(t.Id, $"/api/media/abs/hls/{absToken}/{session.Id}/output.m3u8", StreamKind.Hls, start, absExpires, session.Chapters);
+        }
+        if (source.StartsWith(JellyfinClient.StreamPrefix, StringComparison.Ordinal))
+        {
+            // Film ou série Jellyfin : HLS (H.264 + AAC) relayé par l'API sous un jeton signé lié à l'élément lu. Une série démarre au premier épisode.
+            if (!jf.Configured) return this.Err(409, "Le serveur vidéo (Jellyfin) n'est pas configuré.");
+            string? itemId;
+            try { itemId = await jf.PlayableIdAsync(source[JellyfinClient.StreamPrefix.Length..], t.Kind, ct); }
+            catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+            { return this.Err(502, "Le serveur vidéo (Jellyfin) ne répond pas."); }
+            if (itemId is null) return this.Err(409, "Aucun épisode disponible pour cette série.");
+            var (jfToken, jfExpires) = signer.Sign(User.UserId(), JellyfinClient.StreamPrefix + itemId, TimeSpan.FromHours(6));
+            var master = jf.MasterPlaylistPath(itemId, Guid.NewGuid().ToString("N"));
+            var query = master[master.IndexOf('?')..];
+            return new PlaybackDto(t.Id, $"/api/media/jf/hls/{jfToken}/{itemId}/master.m3u8{query}", StreamKind.Hls, start, jfExpires);
         }
         var url = source;
         var expires = DateTime.UtcNow.AddHours(6);

@@ -8,6 +8,7 @@ certificats de l'autorité interne Step CA (`divertiflixCA`).
 | Fonction | Où | État |
 |---|---|---|
 | Page **Services** du back-office | `/admin/services` (administrateurs seulement ; rien dans le portail) | Actif : les 17 services, état mesuré chaque minute, délai, code HTTP, certificat et échéance (alerte sous 6 h) |
+| Films et séries ← **Jellyfin** | catalogue du portail, lecteur vidéo | Prêt : actif dès que `JELLYFIN_API_KEY` est fourni (autorité Step CA déjà approuvée sur le serveur) |
 | Demandes → **Jellyseerr** | back-office, page Demandes | Prêt : actif dès que `JELLYSEERR_API_KEY` est fourni **et** que l'autorité Step CA est approuvée |
 | Alertes **ntfy** (service tombé / revenu) | téléphone | Prêt : actif dès que `NTFY_TOPIC` est fourni **et** que l'autorité Step CA est approuvée |
 | Divertiflix derrière **Traefik** | `https://divertiflix.home.arpa` | Prêt : fichier `infra/traefik/divertiflix.yml` à déposer sur 192.168.8.240 |
@@ -22,6 +23,26 @@ L'API interroge chaque service une fois par minute (`GET /`, sans redirection, s
   inconnue de ce serveur » : c'est signalé, pas ignoré.
 
 FlareSolverr et dnsmasq n'ont pas d'interface web : ils sont listés sans être sondés.
+
+## Catalogue ← Jellyfin
+
+L'API parle à `https://jellyfin.home.arpa` (Traefik) avec une clé d'API, toujours dans l'en-tête `Authorization`, jamais dans une URL.
+Rien n'est installé ni modifié sur la VM Jellyfin ou sur le jumphost.
+
+1. Toutes les heures (`Jellyfin__SyncMinutes`, 0 = arrêt) et sur `POST /api/admin/jellyfin-sync/run` (administrateurs), les films et
+   séries de toutes les bibliothèques entrent au catalogue : résumé, année, durée, genres, note, classification (convertie en TP / 8+ /
+   13+ / 16+ / 18+), réalisateur, distribution, affiche et fond (relayés par `/api/media/jf/image/…`).
+2. Un titre de démonstration ou saisi à la main, pas encore lisible, du même nom (même type, année à un an près) est adopté plutôt que
+   dupliqué. Un titre retiré de Jellyfin reste au catalogue sans source de lecture (« à demander ») et la retrouve s'il revient.
+3. Lecture : `Title.StreamUrl = jf:{id}`. L'API signe un jeton lié au compte et à l'élément, puis relaie le HLS de Jellyfin
+   (`/api/media/jf/hls/{jeton}/{id}/master.m3u8`) en H.264 + AAC stéréo : Jellyfin copie les flux compatibles et ne transcode que le reste.
+   Une série démarre à S01E01 (pas encore de choix d'épisode dans le portail).
+
+```bash
+read -rs JELLYFIN_API_KEY && export JELLYFIN_API_KEY   # Jellyfin → Tableau de bord → Clés API → +
+sudo --preserve-env=JELLYFIN_API_KEY ./install-serveur.sh
+unset JELLYFIN_API_KEY
+```
 
 ## Demandes → Jellyseerr
 

@@ -27,6 +27,8 @@
 #   AD_SSL=1           LDAPS (recommandé : sinon le mot de passe circule en clair sur le réseau) ; mémorisé (ActiveDirectory__UseSsl)
 #   CA_CERT=           chemin d'un certificat d'autorité à approuver sur le serveur (ex. racine Step CA des services *.home.arpa) ;
 #                      installé dans /usr/local/share/ca-certificates (une fois suffit)
+#   JELLYFIN_API_KEY=  clé d'API Jellyfin (Tableau de bord → Clés API) : films et séries au catalogue, lecture relayée ; mémorisée (Jellyfin__ApiKey)
+#   JELLYFIN_URL=      adresse de Jellyfin (défaut https://jellyfin.home.arpa) ; mémorisée (Jellyfin__Url)
 #   JELLYSEERR_API_KEY= clé d'API Jellyseerr : demandes approuvées transmises et suivies automatiquement ; mémorisée (Jellyseerr__ApiKey)
 #   NTFY_TOPIC=        sujet ntfy des alertes d'infrastructure (ex. divertiflix-alertes) ; mémorisé (Ntfy__Topic)
 #   NTFY_TOKEN=        jeton ntfy si les publications anonymes sont refusées ; mémorisé (Ntfy__Token)
@@ -160,6 +162,8 @@ MQTT_BIND=${MQTT_BIND:-127.0.0.1}
 [ -z "${AD_SSL:-}" ] || env_set ActiveDirectory__UseSsl "$([ "$AD_SSL" = 1 ] && echo true || echo false)"
 # Services auto-hébergés : Jellyseerr (demandes) et ntfy (alertes), mêmes règles. Le jeton et la clé restent dans .env (600).
 [ -z "${JELLYSEERR_API_KEY:-}" ] || env_set Jellyseerr__ApiKey "$JELLYSEERR_API_KEY"
+[ -z "${JELLYFIN_API_KEY:-}" ] || env_set Jellyfin__ApiKey "$JELLYFIN_API_KEY"
+[ -z "${JELLYFIN_URL:-}" ] || env_set Jellyfin__Url "${JELLYFIN_URL%/}"
 [ -z "${NTFY_TOPIC:-}" ] || env_set Ntfy__Topic "$NTFY_TOPIC"
 [ -z "${NTFY_TOKEN:-}" ] || env_set Ntfy__Token "$NTFY_TOKEN"
 # Modèle de langage de l'assistant : Ollama local par défaut, API Claude si une clé est fournie. Mêmes règles (fourni une fois, puis relu).

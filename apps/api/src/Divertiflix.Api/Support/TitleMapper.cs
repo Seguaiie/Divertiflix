@@ -13,6 +13,7 @@ public static class TitleMapper
     {
         if (string.IsNullOrWhiteSpace(url)) return null;
         if (url.StartsWith("abs:", StringComparison.Ordinal)) return StreamKind.Audio;   // livre Audiobookshelf : lecteur audio du portail
+        if (url.StartsWith(Media.JellyfinClient.StreamPrefix, StringComparison.Ordinal)) return StreamKind.Hls;   // Jellyfin : HLS relayé par l'API
         var path = url.Split('?', '#')[0];
         var ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext == ".m3u8") return StreamKind.Hls;
