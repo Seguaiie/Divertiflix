@@ -160,10 +160,15 @@ public sealed partial class JellyfinClient(HttpClient http, IOptions<JellyfinOpt
     /// Adresse (côté Jellyfin) de la liste HLS principale d'un élément : H.264 + AAC stéréo, que tous les navigateurs lisent. Jellyfin
     /// copie les flux déjà compatibles et ne transcode que le reste.
     /// </summary>
-    public string MasterPlaylistPath(string itemId, string playSessionId) =>
-        $"/Videos/{itemId}/master.m3u8?MediaSourceId={itemId}&DeviceId={DeviceId}&PlaySessionId={playSessionId}" +
-        $"&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2&SegmentContainer=ts&MinSegments=1&BreakOnNonKeyFrames=true" +
-        $"&MaxStreamingBitrate={options.Value.MaxBitrate}";
+    /// <remarks>VideoBitrate et AudioBitrate sont indispensables : sans eux, Jellyfin retombe sur 256 kbit/s (416 px de large), quel que soit MaxStreamingBitrate.</remarks>
+    public string MasterPlaylistPath(string itemId, string playSessionId)
+    {
+        const int audioBitrate = 192_000;
+        var max = Math.Max(1_000_000, options.Value.MaxBitrate);
+        return $"/Videos/{itemId}/master.m3u8?MediaSourceId={itemId}&DeviceId={DeviceId}&PlaySessionId={playSessionId}" +
+               $"&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2&SegmentContainer=ts&MinSegments=1&BreakOnNonKeyFrames=true" +
+               $"&MaxStreamingBitrate={max}&VideoBitrate={max - audioBitrate}&AudioBitrate={audioBitrate}";
+    }
 
     /// <summary>GET brut vers Jellyfin (images, listes et segments HLS), réponse lue en flux. L'appelant libère la réponse.</summary>
     public async Task<HttpResponseMessage> GetRawAsync(string pathAndQuery, CancellationToken ct)

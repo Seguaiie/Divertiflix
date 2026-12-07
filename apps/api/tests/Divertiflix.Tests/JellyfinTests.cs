@@ -120,6 +120,7 @@ public class JellyfinTests(JellyfinFactory f) : IClassFixture<JellyfinFactory>
         Assert.Equal(StreamKind.Hls, pb.Kind);
         Assert.StartsWith("/api/media/jf/hls/", pb.Url);
         Assert.Contains($"/{FakeJellyfin.Movie}/master.m3u8?", pb.Url);
+        Assert.Contains("&VideoBitrate=19808000&AudioBitrate=192000", pb.Url);   // sans eux, Jellyfin descend à 256 kbit/s
         Assert.DoesNotContain("jf.test", pb.Url);
 
         var anonymous = f.CreateClient();
