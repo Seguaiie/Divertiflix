@@ -36,6 +36,7 @@
 #   PUSH_VAPID_PRIVATE_KEY=  clé privée VAPID correspondante ; mémorisée (Push__PrivateKey), jamais envoyée au navigateur
 #                            les deux clés se génèrent avec `npx --yes web-push generate-vapid-keys` ; sans elles, inactif
 #   PUSH_VAPID_SUBJECT=      mailto: ou URL du site exigé par la norme Web Push ; mémorisé (Push__Subject)
+#   ADMIN_HOST=backend.home.arpa  nom qui ouvre directement le back-office (/ → /admin/) ; mémorisé dans .env ; « - » pour désactiver
 #   TRUSTED_PROXY=     adresse du mandataire devant Divertiflix (ex. 192.168.8.240 pour Traefik) : nginx lit alors l'adresse réelle des
 #                      visiteurs dans X-Forwarded-For (limites de débit par personne, pas par mandataire) ; mémorisé dans .env
 #   ASSISTANT_LLM_URL=  serveur Ollama de l'assistant (ex. http://192.168.8.168:11434) : l'assistant comprend alors les envies floues et la
@@ -210,6 +211,10 @@ fi
 # Ces valeurs finissent dans .env (lu par systemd et docker compose) et dans la configuration nginx : caractères d'un nom d'hôte ou d'une
 # adresse courante seulement.
 case $DOMAIN in *[!A-Za-z0-9.-]*) echo "DOMAIN invalide : $DOMAIN"; exit 1;; esac
+# Nom réservé au back-office : fourni une fois puis relu dans .env, backend.home.arpa par défaut.
+[ -z "${ADMIN_HOST:-}" ] || env_set ADMIN_HOST "$ADMIN_HOST"
+ADMIN_HOST=$(env_get ADMIN_HOST); ADMIN_HOST=${ADMIN_HOST:-backend.home.arpa}
+case $ADMIN_HOST in *[!A-Za-z0-9.-]*) [ "$ADMIN_HOST" = - ] || { echo "ADMIN_HOST invalide : $ADMIN_HOST"; exit 1; };; esac
 case $CERTBOT_EMAIL in *[!A-Za-z0-9.@_+-]*) echo "CERTBOT_EMAIL invalide : $CERTBOT_EMAIL"; exit 1;; esac
 if [ -n "$DOMAIN" ]; then env_set DOMAIN "$DOMAIN"; fi
 if [ -n "$CERTBOT_EMAIL" ]; then env_set CERTBOT_EMAIL "$CERTBOT_EMAIL"; fi
@@ -466,6 +471,8 @@ server {
     }
 
     location / {
+        # Arrivé par le nom du back-office ($ADMIN_HOST) : on y reste. / mène à /admin/, /sensors à /admin/sensors.
+        if (\$host = "$ADMIN_HOST") { return 302 /admin\$request_uri; }
         root $WWW/web;
         try_files \$uri /index.html;
         include /etc/nginx/snippets/divertiflix-security.conf;
