@@ -42,7 +42,12 @@ internal sealed class FakeJellyfin(List<string> calls) : HttpMessageHandler
             "/Items" => Json(Items()),
             $"/Shows/{Show}/Episodes" => Json($$"""{"Items":[{"Id":"{{Special}}","ParentIndexNumber":0,"IndexNumber":1},{"Id":"{{Ep11}}","ParentIndexNumber":1,"IndexNumber":1}]}"""),
             $"/Videos/{Movie}/master.m3u8" or $"/Videos/{Ep11}/master.m3u8" =>
-                Bytes("application/x-mpegURL", Encoding.UTF8.GetBytes("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nmain.m3u8?DeviceId=d&PlaySessionId=p&api_key=jf-secret&x=1\n")),
+                Bytes("application/x-mpegURL", Encoding.UTF8.GetBytes(
+                    $"#EXTM3U\n#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"subs\",NAME=\"Français\",DEFAULT=NO,URI=\"{Movie}/Subtitles/0/subtitles.m3u8?SegmentLength=30&ApiKey=jf-secret\",LANGUAGE=\"fra\"\n" +
+                    "#EXT-X-STREAM-INF:BANDWIDTH=1000,SUBTITLES=\"subs\"\nmain.m3u8?DeviceId=d&PlaySessionId=p&api_key=jf-secret&x=1\n")),
+            $"/Videos/{Movie}/{Movie}/Subtitles/0/subtitles.m3u8" =>
+                Bytes("application/x-mpegURL", Encoding.UTF8.GetBytes("#EXTM3U\n#EXTINF:30,\nstream.vtt?StartPositionTicks=0&ApiKey=jf-secret\n#EXT-X-ENDLIST\n")),
+            $"/Videos/{Movie}/{Movie}/Subtitles/0/stream.vtt" => Bytes("text/vtt", Encoding.UTF8.GetBytes("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nBonjour\n")),
             $"/Videos/{Movie}/main.m3u8" => Bytes("application/x-mpegURL", Encoding.UTF8.GetBytes("#EXTM3U\n#EXTINF:6.0,\nhls1/main/0.ts?PlaySessionId=p&ApiKey=jf-secret\n#EXT-X-ENDLIST\n")),
             $"/Videos/{Movie}/hls1/main/0.ts" => Bytes("video/mp2t", [1, 2, 3]),
             $"/Items/{Movie}/Images/Primary" => Bytes("image/jpeg", [9, 9]),
@@ -136,6 +141,33 @@ public class JellyfinTests(JellyfinFactory f) : IClassFixture<JellyfinFactory>
         var seg = await anonymous.GetAsync(basePath + "hls1/main/0.ts?PlaySessionId=p&api_key=forged");
         Assert.Equal(new byte[] { 1, 2, 3 }, await seg.Content.ReadAsByteArrayAsync());
         lock (f.Calls) Assert.DoesNotContain(f.Calls, c => c.Contains("forged"));   // la clé passée par le client n'est pas transmise
+    }
+
+    [Fact]
+    public async Task Subtitles_are_announced_as_hls_tracks_and_relayed_without_the_key()
+    {
+        FakeJellyfin.MovieGone = false;
+        await SyncAsync();
+        var (user, _) = await f.RegisterAsync();
+        var movie = await ApiFactory.TitleAsync(user, "Sintel");
+        var pb = (await user.GetAsync<PlaybackDto>($"/api/titles/{movie.Id}/playback"))!;
+        Assert.Contains("&SubtitleMethod=Hls", pb.Url);
+
+        var anonymous = f.CreateClient();
+        var master = await (await anonymous.GetAsync(pb.Url)).Content.ReadAsStringAsync();
+        // La clé disparaît de l'attribut URI sans en emporter le guillemet ni la langue.
+        Assert.Contains($"URI=\"{FakeJellyfin.Movie}/Subtitles/0/subtitles.m3u8?SegmentLength=30\",LANGUAGE=\"fra\"", master);
+        Assert.DoesNotContain("jf-secret", master);
+
+        var basePath = pb.Url[..pb.Url.IndexOf("master.m3u8", StringComparison.Ordinal)];
+        var list = await (await anonymous.GetAsync($"{basePath}{FakeJellyfin.Movie}/Subtitles/0/subtitles.m3u8?SegmentLength=30")).Content.ReadAsStringAsync();
+        Assert.Contains("\nstream.vtt?StartPositionTicks=0\n", list);
+        var vtt = await anonymous.GetAsync($"{basePath}{FakeJellyfin.Movie}/Subtitles/0/stream.vtt?StartPositionTicks=0");
+        Assert.Equal("text/vtt", vtt.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("Bonjour", await vtt.Content.ReadAsStringAsync());
+
+        // Les sous-titres d'un autre élément ne passent pas par ce jeton.
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"{basePath}{FakeJellyfin.Ep11}/Subtitles/0/stream.vtt")).StatusCode);
     }
 
     [Fact]

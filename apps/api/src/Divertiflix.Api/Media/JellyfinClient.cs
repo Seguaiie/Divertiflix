@@ -167,7 +167,9 @@ public sealed partial class JellyfinClient(HttpClient http, IOptions<JellyfinOpt
         var max = Math.Max(1_000_000, options.Value.MaxBitrate);
         return $"/Videos/{itemId}/master.m3u8?MediaSourceId={itemId}&DeviceId={DeviceId}&PlaySessionId={playSessionId}" +
                $"&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2&SegmentContainer=ts&MinSegments=1&BreakOnNonKeyFrames=true" +
-               $"&MaxStreamingBitrate={max}&VideoBitrate={max - audioBitrate}&AudioBitrate={audioBitrate}";
+               $"&MaxStreamingBitrate={max}&VideoBitrate={max - audioBitrate}&AudioBitrate={audioBitrate}" +
+               // Sous-titres texte (externes, ex. Bazarr, ou intégrés) annoncés comme pistes HLS WebVTT : le menu du lecteur les propose, aucun n'est incrusté.
+               "&SubtitleMethod=Hls";
     }
 
     /// <summary>GET brut vers Jellyfin (images, listes et segments HLS), réponse lue en flux. L'appelant libère la réponse.</summary>

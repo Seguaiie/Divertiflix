@@ -30,7 +30,8 @@ builder.Services.AddHttpClient<AudiobookshelfClient>(c => c.Timeout = TimeSpan.F
 builder.Services.AddSingleton<AudiobookshelfSessions>();
 // Jellyfin (films et séries) : catalogue synchronisé et lecture HLS relayée par l'API ; inactif tant que Jellyfin__ApiKey n'est pas fourni.
 builder.Services.Configure<JellyfinOptions>(builder.Configuration.GetSection("Jellyfin"));
-builder.Services.AddHttpClient<JellyfinClient>(c => c.Timeout = TimeSpan.FromSeconds(60));
+// 3 min : la première extraction d'une piste de sous-titres intégrée lit tout le fichier (plus d'une minute sur un MKV de 2 Go).
+builder.Services.AddHttpClient<JellyfinClient>(c => c.Timeout = TimeSpan.FromMinutes(3));
 builder.Services.AddScoped<JellyfinCatalog>();
 builder.Services.AddHostedService<JellyfinSyncService>();
 

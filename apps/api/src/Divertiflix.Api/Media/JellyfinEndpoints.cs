@@ -11,12 +11,18 @@ namespace Divertiflix.Api.Media;
 /// </summary>
 public static partial class JellyfinEndpoints
 {
-    /// <summary>Fichiers HLS que Jellyfin produit : la liste maîtresse, la liste de la variante, et ses segments (hls1/main/0.ts).</summary>
-    [GeneratedRegex(@"^(master\.m3u8|main\.m3u8|hls1/[A-Za-z0-9_-]{1,40}/[0-9]{1,6}\.(ts|mp4|m4s))$")]
+    /// <summary>
+    /// Fichiers HLS que Jellyfin produit : la liste maîtresse, la liste de la variante, ses segments (hls1/main/0.ts) et, pour chaque piste de
+    /// sous-titres texte (SRT de Bazarr, ASS intégré…), sa liste et ses segments WebVTT ({id}/Subtitles/{index}/subtitles.m3u8, stream.vtt).
+    /// </summary>
+    [GeneratedRegex(@"^(master\.m3u8|main\.m3u8|hls1/[A-Za-z0-9_-]{1,40}/[0-9]{1,6}\.(ts|mp4|m4s)|(?<sub>[0-9a-fA-F]{32})/Subtitles/[0-9]{1,3}/(subtitles\.m3u8|stream\.vtt))$")]
     private static partial Regex HlsFile();
 
-    /// <summary>Une clé d'API dans une URL (Jellyfin la recopie dans ses listes si la requête l'avait) : retirée avant d'atteindre le navigateur.</summary>
-    [GeneratedRegex(@"([?&])(?:api_key|ApiKey)=[^&\s]*(&?)", RegexOptions.IgnoreCase)]
+    /// <summary>
+    /// Une clé d'API dans une URL (Jellyfin la recopie dans ses listes, y compris dans les attributs URI="…" des sous-titres) : retirée avant
+    /// d'atteindre le navigateur. Le guillemet arrête la valeur, pour ne pas manger la fin de l'attribut.
+    /// </summary>
+    [GeneratedRegex(@"([?&])(?:api_key|ApiKey)=[^&\s""]*(&?)", RegexOptions.IgnoreCase)]
     private static partial Regex KeyParam();
 
     /// <summary>Retire le paramètre sans laisser de « ? » ou « & » orphelin.</summary>
@@ -29,6 +35,7 @@ public static partial class JellyfinEndpoints
         ".ts" => "video/mp2t",
         ".m4s" => "video/iso.segment",
         ".mp4" => "video/mp4",
+        ".vtt" => "text/vtt",
         _ => "application/octet-stream",
     };
 
@@ -57,8 +64,10 @@ public static partial class JellyfinEndpoints
         // La chaîne de requête (PlaySessionId, débit…) est celle que Jellyfin a écrite dans ses listes : elle lui est rendue telle quelle.
         app.MapGet("/api/media/jf/hls/{token}/{itemId}/{**file}", async Task<IResult> (string token, string itemId, string file, StreamSigner signer, AccountGuard accounts, JellyfinClient jf, HttpContext http, CancellationToken ct) =>
         {
-            if (!JellyfinClient.IsSafeId(itemId) || !HlsFile().IsMatch(file)) return Results.NotFound();
+            if (!JellyfinClient.IsSafeId(itemId) || HlsFile().Match(file) is not { Success: true } match) return Results.NotFound();
             itemId = itemId.ToLowerInvariant();
+            // Sous-titres : seulement ceux de l'élément du jeton.
+            if (match.Groups["sub"].Success && !match.Groups["sub"].Value.Equals(itemId, StringComparison.OrdinalIgnoreCase)) return Results.NotFound();
             if (signer.Verify(token, JellyfinClient.StreamPrefix + itemId) is not { } userId) return Results.Unauthorized();
             if (!await accounts.IsActiveAsync(userId)) return Results.Unauthorized();
             if (!jf.Configured) return Results.NotFound();
