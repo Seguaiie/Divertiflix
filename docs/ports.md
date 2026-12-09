@@ -28,7 +28,7 @@ contactés directement par le navigateur (l'API relaie flux, vidéos et images).
 | 22 | TCP | OpenSSH | toutes les interfaces | autorisé | Administration du serveur |
 | 80 | TCP | nginx (système) | toutes les interfaces | autorisé | Site Divertiflix (`/`), back-office (`/admin/`), API (`/api/`) |
 | 443 | TCP | — | rien n'écoute | autorisé | Réservé à HTTPS : actif seulement si `DOMAIN` et `CERTBOT_EMAIL` sont fournis à `install-serveur.sh` |
-| 8181 | TCP | nginx embarqué de GitLab | toutes les interfaces | autorisé | GitLab (`external_url 'http://192.168.8.115:8181'`) |
+| 8181 | TCP | nginx embarqué de GitLab | toutes les interfaces | autorisé | GitLab (`external_url 'https://192.168.8.115:8181'`, certificat auto-signé ; une requête en http:// est redirigée vers https://) |
 | 8060 | TCP | nginx embarqué de GitLab | toutes les interfaces | **bloqué** | Page d'état interne de GitLab ; non joignable depuis le réseau grâce à ufw |
 
 ## Ports internes (127.0.0.1 seulement)
