@@ -10,7 +10,7 @@ import { LineChart, type Point } from './line-chart';
 /** Forme de /api/etat du Pi « homepi » (relayée par /api/admin/iot/etat, sans l'historique brut). Champs lus seulement. */
 export interface PiSensor {
   nom: string; proprietaire?: string; etat: string; detail?: string;
-  mesures: Record<string, number | null>; ok?: number; ko?: number;
+  mesures: Record<string, number | null>; ok?: number; ko?: number; niveau?: string | null;
 }
 export interface PiState {
   appareil: string; version?: string; ip?: string; uptime_s?: number; maintenant?: number; simulation?: boolean;
@@ -25,13 +25,23 @@ export interface PiState {
     meteo?: { confort?: string; tendance_temp_c_h?: number; risque_condensation?: string };
   };
   evenements?: { type: string; horodatage: number; duree_s?: number; proche_cm?: number; visite?: number }[];
+  /** Stations secondaires lues par l'API (ex. photorésistance) : une station muette est signalée sans masquer le reste. */
+  stations?: { url: string; appareil?: string; ok: boolean; erreur?: string }[];
 }
 export interface PiSeries { colonnes: string[]; lignes: (number | null)[][] }
 export interface PiLinks { tableau: string | null; grafana: string | null; courtier: string | null }
 
 type Tone = 'ok' | 'warn' | 'bad' | 'muted' | 'info';
 const TONE: Record<string, Tone> = { ok: 'ok', info: 'info', attention: 'warn', avertissement: 'warn', warn: 'warn', alerte: 'bad', erreur: 'bad', critique: 'bad', ko: 'bad' };
-const SENSOR_LABEL: Record<string, string> = { dht11: 'DHT11 · température et humidité', hcsr04: 'HC-SR04 · distance' };
+const SENSOR_LABEL: Record<string, string> = {
+  dht11: 'DHT11 · température et humidité', hcsr04: 'HC-SR04 · distance', photoresistance: 'Photorésistance · luminosité',
+};
+/** Libellé, unité et décimales d'une mesure d'un capteur sans tuiles dédiées ; une mesure inconnue garde son nom brut. */
+const MEASURE: Record<string, { label: string; unit: string; digits: number }> = {
+  luminosite_pct: { label: 'Luminosité', unit: ' %', digits: 0 },
+  tension_v: { label: 'Tension', unit: ' V', digits: 2 },
+};
+const KNOWN = new Set(['dht11', 'hcsr04']);
 
 /**
  * Capteurs de la maison : le Raspberry Pi « homepi » (DHT11, HC-SR04) lu par l'API. Valeurs relues toutes les 3 s, courbes des
@@ -85,6 +95,7 @@ const SENSOR_LABEL: Record<string, string> = { dht11: 'DHT11 · température et 
       <div class="loading">@if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Lecture des capteurs" /> }</div>
 
       @if (error(); as e) { <p class="err chip" data-tone="bad" role="alert">{{ e }}</p> }
+      @for (st of downStations(); track st.url) { <p class="err chip" data-tone="warn" role="status">Station {{ st.url }} : {{ st.erreur }}</p> }
 
       @if (state(); as s) {
         <div class="tiles" role="list" aria-label="Valeurs actuelles">
@@ -107,6 +118,13 @@ const SENSOR_LABEL: Record<string, string> = { dht11: 'DHT11 · température et 
               <span class="s">{{ s.analyse?.mouvement ?? '' }}</span>
               @if (h.proprietaire) { <span class="owner">Responsable : {{ h.proprietaire }}</span> }</div>
           }
+          @for (c of others(); track c.nom) {
+            @for (m of measures(c); track m.key) {
+              <div class="panel tile" role="listitem"><small>{{ m.label }}</small><span class="v">{{ num(m.value, m.unit, m.digits) }}</span>
+                <span class="s">{{ c.etat === 'ok' ? (c.niveau ?? sensorLabel(c.nom)) : 'capteur en défaut' }}</span>
+                @if (c.proprietaire) { <span class="owner">Responsable : {{ c.proprietaire }}</span> }</div>
+            }
+          }
           <div class="panel tile" role="listitem"><small>Présence</small><span class="v">{{ s.presence ? 'Oui' : 'Non' }}</span>
             <span class="s">{{ s.analyse?.visites ?? 0 }} visite(s) aujourd'hui</span></div>
           @if (s.analyse?.score != null) {
@@ -120,6 +138,7 @@ const SENSOR_LABEL: Record<string, string> = { dht11: 'DHT11 · température et 
         <div class="panel"><app-line-chart label="Température" unit=" °C" [points]="series()['temperature_c'] ?? []" /></div>
         <div class="panel"><app-line-chart label="Humidité" unit=" %" [digits]="0" [points]="series()['humidite_pct'] ?? []" /></div>
         <div class="panel"><app-line-chart label="Distance (HC-SR04)" unit=" cm" [points]="series()['distance_cm'] ?? []" /></div>
+        @if (hasLight()) { <div class="panel"><app-line-chart label="Luminosité (photorésistance)" unit=" %" [digits]="0" [points]="series()['luminosite_pct'] ?? []" /></div> }
       </div>
 
       @if (state(); as s) {
@@ -188,6 +207,9 @@ export class Sensors {
 
   protected readonly dht = computed(() => this.state()?.capteurs.find(c => c.nom === 'dht11') ?? null);
   protected readonly sonar = computed(() => this.state()?.capteurs.find(c => c.nom === 'hcsr04') ?? null);
+  protected readonly others = computed(() => (this.state()?.capteurs ?? []).filter(c => !KNOWN.has(c.nom)));
+  protected readonly downStations = computed(() => (this.state()?.stations ?? []).filter(st => !st.ok));
+  protected readonly hasLight = computed(() => (this.series()['luminosite_pct'] ?? []).some(p => p[1] != null));
   protected readonly visits = computed(() => (this.state()?.evenements ?? []).filter(e => e.type === 'absence').slice(0, 6));
   protected readonly checked = computed(() => this.readAt()?.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) ?? null);
 
@@ -228,6 +250,10 @@ export class Sensors {
 
   private loadSeries(): void {
     this.http.get<PiSeries>('/api/admin/iot/serie').subscribe({ next: s => this.raw.set(s), error: () => {} });
+  }
+
+  protected measures(c: PiSensor) {
+    return Object.entries(c.mesures ?? {}).map(([key, value]) => ({ key, value, ...(MEASURE[key] ?? { label: key, unit: '', digits: 1 }) }));
   }
 
   protected tone(level?: string): Tone { return TONE[(level ?? '').toLowerCase()] ?? 'muted'; }

@@ -16,8 +16,17 @@ internal sealed class FakeHomePi : HttpMessageHandler
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        if (Down) throw new HttpRequestException("Connection refused");
         static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        // Stations secondaires : la photorésistance répond, l'autre est éteinte.
+        if (request.RequestUri!.Host == "dead.test") throw new HttpRequestException("No route to host");
+        if (request.RequestUri!.Host == "ldr.test")
+            return Task.FromResult(request.RequestUri.AbsolutePath switch
+            {
+                "/api/etat" => Json("""{"appareil":"homepi","capteurs":[{"nom":"photoresistance","proprietaire":"Émilien","etat":"ok","mesures":{"luminosite_pct":63.2,"tension_v":2.085}}]}"""),
+                "/api/serie" => Json("""{"colonnes":["ts","luminosite_pct"],"lignes":[[1796581500,40.5],[1796581530,99.9]]}"""),
+                _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+            });
+        if (Down) throw new HttpRequestException("Connection refused");
         return Task.FromResult(request.RequestUri!.AbsolutePath switch
         {
             "/api/etat" => Json(Etat()),
@@ -42,7 +51,8 @@ internal sealed class FakeHomePi : HttpMessageHandler
 
 public class IotFactory : ApiFactory
 {
-    protected override Dictionary<string, string> Settings => new(base.Settings) { ["Iot:Url"] = "http://pi.test:8080", ["Iot:Responsables:dht11"] = "Émilien" };
+    protected override Dictionary<string, string> Settings => new(base.Settings) { ["Iot:Url"] = "http://pi.test:8080", ["Iot:Responsables:dht11"] = "Émilien",
+        ["Iot:Stations:0"] = "http://ldr.test:8081", ["Iot:Stations:1"] = "http://dead.test:8081" };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -67,6 +77,30 @@ public class IotTests(IotFactory f) : IClassFixture<IotFactory>
         Assert.Equal("Émilien", root.GetProperty("capteurs")[0].GetProperty("proprietaire").GetString());   // remplace « Alexi » annoncé par le Pi
         Assert.False(root.TryGetProperty("historique", out _));   // ~25 Ko de moins à chaque lecture
         Assert.Equal(20, root.GetProperty("evenements").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Secondary_stations_add_their_sensors_and_columns_and_a_dead_one_is_reported()
+    {
+        HomePiClient.ResetCache();
+        FakeHomePi.Down = false;
+        var (admin, _) = await f.LoginAdminAsync();
+        using var etat = JsonDocument.Parse(await admin.GetStringAsync("/api/admin/iot/etat"));
+        var capteurs = etat.RootElement.GetProperty("capteurs").EnumerateArray().ToList();
+        Assert.Equal(new[] { "dht11", "photoresistance" }, capteurs.Select(c => c.GetProperty("nom").GetString()));
+        Assert.Equal("Émilien", capteurs[1].GetProperty("proprietaire").GetString());
+        Assert.Equal(63.2, capteurs[1].GetProperty("mesures").GetProperty("luminosite_pct").GetDouble());
+        var stations = etat.RootElement.GetProperty("stations").EnumerateArray().ToList();
+        Assert.True(stations[0].GetProperty("ok").GetBoolean());
+        Assert.False(stations[1].GetProperty("ok").GetBoolean());
+        Assert.Contains("injoignable", stations[1].GetProperty("erreur").GetString());
+
+        // La colonne de luminosité s'aligne sur la minute de la station principale (95.8 cm et 40,5 % à 1796581500).
+        using var serie = JsonDocument.Parse(await admin.GetStringAsync("/api/admin/iot/serie"));
+        Assert.Equal("luminosite_pct", serie.RootElement.GetProperty("colonnes")[5].GetString());
+        var lignes = serie.RootElement.GetProperty("lignes");
+        Assert.Equal(JsonValueKind.Null, lignes[0][5].ValueKind);
+        Assert.Equal(99.9, lignes[1][5].GetDouble());   // même minute que 1796581500 : la dernière valeur de la minute
     }
 
     [Fact]

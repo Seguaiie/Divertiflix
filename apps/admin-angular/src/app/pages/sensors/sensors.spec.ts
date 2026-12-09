@@ -12,7 +12,7 @@ const state = (over: Partial<PiState> = {}): PiState => ({
   mqtt: { connecte: true, hote: '192.168.6.81', racine: 'divertiflix/iot/homepi' },
   capteurs: [
     { nom: 'hcsr04', proprietaire: 'Abdoullah', etat: 'ok', mesures: { distance_cm: 98.2 } },
-    { nom: 'dht11', proprietaire: 'Émilien', etat: 'ok', mesures: { temperature_c: 22.6, humidite_pct: 30, point_rosee_c: 4.1, humidex: 21.6 } },
+    { nom: 'dht11', proprietaire: 'Alexi', etat: 'ok', mesures: { temperature_c: 22.6, humidite_pct: 30, point_rosee_c: 4.1, humidex: 21.6 } },
   ],
   analyse: {
     score: 100, verdict: 'Excellent', niveau: 'ok', visites: 5, mouvement: 'stable',
@@ -59,10 +59,11 @@ describe('Sensors', () => {
     // Sous chaque mesure, le responsable du capteur qui la produit.
     const owners = [...el.querySelectorAll('.tiles .tile')].map(t => [t.querySelector('small')!.textContent, t.querySelector('.owner')?.textContent ?? null]);
     expect(owners).toEqual([
-      ['Température', 'Responsable : Émilien'], ['Humidité', 'Responsable : Émilien'], ['Point de rosée', 'Responsable : Émilien'], ['Humidex', 'Responsable : Émilien'],
+      ['Température', 'Responsable : Alexi'], ['Humidité', 'Responsable : Alexi'], ['Point de rosée', 'Responsable : Alexi'], ['Humidex', 'Responsable : Alexi'],
       ['Distance', 'Responsable : Abdoullah'], ['Présence', null], ['Santé de la station', null],
     ]);
     expect(el.textContent).toContain('Connecté');
+    expect(el.querySelector('.err')).toBeNull();   // pas de station secondaire en panne
     expect(el.textContent).toContain('Activité du jour');
     expect(el.textContent).toContain('8,4 s de présence');
     const links = [...el.querySelectorAll<HTMLAnchorElement>('.head-actions a')].map(a => [a.textContent!.trim(), a.getAttribute('href'), a.rel]);
@@ -97,5 +98,38 @@ describe('Sensors', () => {
     expect(el.querySelector('[role=alert]')).toBeNull();
     expect(el.querySelector('.tiles')!.textContent).toContain('Oui');
     ctl.verify();
+  });
+
+  it('affiche un capteur ajouté (photorésistance) avec son responsable, sa courbe, et signale une station muette', async () => {
+    const withLdr = state({
+      capteurs: [...state().capteurs, { nom: 'photoresistance', proprietaire: 'Émilien', etat: 'ok', niveau: 'clair', mesures: { luminosite_pct: 63.2, tension_v: 2.085 } }],
+      stations: [{ url: 'http://192.168.6.95:8081', ok: true }, { url: 'http://192.168.6.96:8081', ok: false, erreur: 'Station de capteurs injoignable.' }],
+    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    vi.setSystemTime(NOW);
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(Sensors);
+    const ctl = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    ctl.expectOne('/api/admin/iot/liens').flush({ tableau: null, grafana: null, courtier: null });
+    ctl.expectOne('/api/admin/iot/etat').flush(withLdr);
+    ctl.expectOne('/api/admin/iot/serie').flush({
+      colonnes: [...series.colonnes, 'luminosite_pct'],
+      lignes: series.lignes.map((l, i) => [...l, i === 1 ? null : 50 + i]),
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const tiles = [...el.querySelectorAll('.tiles .tile')].map(t => [t.querySelector('small')!.textContent, t.querySelector('.v')!.textContent, t.querySelector('.owner')?.textContent ?? null]);
+    expect(tiles).toContainEqual(['Luminosité', '63 %', 'Responsable : Émilien']);
+    expect(tiles).toContainEqual(['Tension', '2,09 V', 'Responsable : Émilien']);
+    expect(tiles.find(t => t[0] === 'Température')![2]).toBe('Responsable : Alexi');
+    expect(el.textContent).toContain('Photorésistance · luminosité');
+    const charts = [...el.querySelectorAll('app-line-chart figcaption strong')].map(c => c.textContent);
+    expect(charts).toEqual(['Température', 'Humidité', 'Distance (HC-SR04)', 'Luminosité (photorésistance)']);
+    expect(el.querySelector('.err[data-tone=warn]')?.textContent).toContain('192.168.6.96:8081 : Station de capteurs injoignable.');
+    vi.useRealTimers();
   });
 });

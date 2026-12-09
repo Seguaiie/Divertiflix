@@ -1,0 +1,5 @@
+paho-mqtt>=2.0,<3
+adafruit-blinka>=8.0
+adafruit-circuitpython-ads1x15>=2.2      # --mode ads1115 (défaut)
+adafruit-circuitpython-mcp3xxx>=1.4      # --mode mcp3008
+gpiozero>=2.0                            # --mode gpio

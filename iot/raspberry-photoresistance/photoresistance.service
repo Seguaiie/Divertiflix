@@ -1,0 +1,21 @@
+[Unit]
+Description=Photorésistance -> MQTT + API HTTP (Divertiflix)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=capteurs
+Group=gpio
+SupplementaryGroups=gpio i2c spi
+EnvironmentFile=/etc/divertiflix/photoresistance.env
+ExecStart=/opt/divertiflix-photoresistance/venv/bin/python /opt/divertiflix-photoresistance/photoresistance.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
