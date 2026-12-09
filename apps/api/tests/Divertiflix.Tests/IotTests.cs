@@ -42,7 +42,7 @@ internal sealed class FakeHomePi : HttpMessageHandler
 
 public class IotFactory : ApiFactory
 {
-    protected override Dictionary<string, string> Settings => new(base.Settings) { ["Iot:Url"] = "http://pi.test:8080" };
+    protected override Dictionary<string, string> Settings => new(base.Settings) { ["Iot:Url"] = "http://pi.test:8080", ["Iot:Responsables:dht11"] = "Émilien" };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -64,6 +64,7 @@ public class IotTests(IotFactory f) : IClassFixture<IotFactory>
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
         var root = doc.RootElement;
         Assert.Equal(22.6, root.GetProperty("capteurs")[0].GetProperty("mesures").GetProperty("temperature_c").GetDouble());
+        Assert.Equal("Émilien", root.GetProperty("capteurs")[0].GetProperty("proprietaire").GetString());   // remplace « Alexi » annoncé par le Pi
         Assert.False(root.TryGetProperty("historique", out _));   // ~25 Ko de moins à chaque lecture
         Assert.Equal(20, root.GetProperty("evenements").GetArrayLength());
     }

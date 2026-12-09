@@ -15,6 +15,11 @@ public sealed class IotOptions
     public string GrafanaUrl { get; set; } = "http://192.168.6.82:3000/d/divertiflix-iot";
     /// <summary>Courtier MQTT où le Pi publie (affichage seulement).</summary>
     public string Broker { get; set; } = "192.168.6.81:8883 (TLS)";
+    /// <summary>
+    /// Responsable de chaque capteur (nom du capteur → personne), ex. Iot__Responsables__dht11=Émilien dans .env.
+    /// Remplace le responsable annoncé par le Pi ; un capteur absent de la liste garde celui du Pi.
+    /// </summary>
+    public Dictionary<string, string> Responsables { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public bool Configured => Uri.TryCreate(Url, UriKind.Absolute, out var u) && u.Scheme is "http" or "https";
 }
@@ -43,6 +48,10 @@ public sealed class HomePiClient(HttpClient http, IOptions<IotOptions> options, 
             var node = await GetAsync("/api/etat", ct);
             if (node is not JsonObject obj || obj["capteurs"] is not JsonArray) throw new HomePiException("Réponse inattendue de la station de capteurs.");
             obj.Remove("historique");
+            foreach (var capteur in ((JsonArray)obj["capteurs"]!).OfType<JsonObject>())
+                if (capteur["nom"]?.GetValueKind() == System.Text.Json.JsonValueKind.String
+                    && options.Value.Responsables.TryGetValue(capteur["nom"]!.GetValue<string>(), out var who) && !string.IsNullOrWhiteSpace(who))
+                    capteur["proprietaire"] = who.Trim();
             if (obj["evenements"] is JsonArray ev && ev.Count > 20)
                 obj["evenements"] = new JsonArray(ev.Take(20).Select(e => e?.DeepClone()).ToArray());
             _etat = (clock.GetUtcNow(), obj);

@@ -12,7 +12,7 @@ const state = (over: Partial<PiState> = {}): PiState => ({
   mqtt: { connecte: true, hote: '192.168.6.81', racine: 'divertiflix/iot/homepi' },
   capteurs: [
     { nom: 'hcsr04', proprietaire: 'Abdoullah', etat: 'ok', mesures: { distance_cm: 98.2 } },
-    { nom: 'dht11', proprietaire: 'Alexi', etat: 'ok', mesures: { temperature_c: 22.6, humidite_pct: 30, point_rosee_c: 4.1, humidex: 21.6 } },
+    { nom: 'dht11', proprietaire: 'Émilien', etat: 'ok', mesures: { temperature_c: 22.6, humidite_pct: 30, point_rosee_c: 4.1, humidex: 21.6 } },
   ],
   analyse: {
     score: 100, verdict: 'Excellent', niveau: 'ok', visites: 5, mouvement: 'stable',
@@ -56,7 +56,12 @@ describe('Sensors', () => {
     expect(tiles).toContain('30 %');
     expect(tiles).toContain('98,2 cm');
     expect(tiles).toContain('100/100');
-    expect(el.textContent).toContain('Responsable : Alexi');
+    // Sous chaque mesure, le responsable du capteur qui la produit.
+    const owners = [...el.querySelectorAll('.tiles .tile')].map(t => [t.querySelector('small')!.textContent, t.querySelector('.owner')?.textContent ?? null]);
+    expect(owners).toEqual([
+      ['Température', 'Responsable : Émilien'], ['Humidité', 'Responsable : Émilien'], ['Point de rosée', 'Responsable : Émilien'], ['Humidex', 'Responsable : Émilien'],
+      ['Distance', 'Responsable : Abdoullah'], ['Présence', null], ['Santé de la station', null],
+    ]);
     expect(el.textContent).toContain('Connecté');
     expect(el.textContent).toContain('Activité du jour');
     expect(el.textContent).toContain('8,4 s de présence');

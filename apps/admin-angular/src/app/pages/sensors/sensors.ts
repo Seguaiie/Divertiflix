@@ -52,6 +52,7 @@ const SENSOR_LABEL: Record<string, string> = { dht11: 'DHT11 · température et 
     .tile small { display: block; color: var(--text-2); font-size: 0.8rem; }
     .tile .v { display: block; font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 2px; color: var(--text); }
     .tile .s { color: var(--text-3); font-size: 0.78rem; }
+    .tile .owner { display: block; margin-top: 6px; color: var(--text-2); font-size: 0.78rem; }
     .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 0 0 16px; }
     .charts .panel { padding: 14px 16px; }
     .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
@@ -89,17 +90,22 @@ const SENSOR_LABEL: Record<string, string> = { dht11: 'DHT11 · température et 
         <div class="tiles" role="list" aria-label="Valeurs actuelles">
           @if (dht(); as d) {
             <div class="panel tile" role="listitem"><small>Température</small><span class="v">{{ num(d.mesures['temperature_c'], ' °C') }}</span>
-              <span class="s">@if (s.analyse?.jour; as j) { min {{ num(j.t_min, '°') }} · max {{ num(j.t_max, '°') }} aujourd'hui }</span></div>
+              <span class="s">@if (s.analyse?.jour; as j) { min {{ num(j.t_min, '°') }} · max {{ num(j.t_max, '°') }} aujourd'hui }</span>
+              @if (d.proprietaire) { <span class="owner">Responsable : {{ d.proprietaire }}</span> }</div>
             <div class="panel tile" role="listitem"><small>Humidité</small><span class="v">{{ num(d.mesures['humidite_pct'], ' %', 0) }}</span>
-              <span class="s">@if (s.analyse?.jour; as j) { min {{ num(j.h_min, ' %', 0) }} · max {{ num(j.h_max, ' %', 0) }} }</span></div>
+              <span class="s">@if (s.analyse?.jour; as j) { min {{ num(j.h_min, ' %', 0) }} · max {{ num(j.h_max, ' %', 0) }} }</span>
+              @if (d.proprietaire) { <span class="owner">Responsable : {{ d.proprietaire }}</span> }</div>
             <div class="panel tile" role="listitem"><small>Point de rosée</small><span class="v">{{ num(d.mesures['point_rosee_c'], ' °C') }}</span>
-              <span class="s">condensation : {{ s.analyse?.meteo?.risque_condensation ?? '—' }}</span></div>
+              <span class="s">condensation : {{ s.analyse?.meteo?.risque_condensation ?? '—' }}</span>
+              @if (d.proprietaire) { <span class="owner">Responsable : {{ d.proprietaire }}</span> }</div>
             <div class="panel tile" role="listitem"><small>Humidex</small><span class="v">{{ num(d.mesures['humidex'], '') }}</span>
-              <span class="s">{{ s.analyse?.meteo?.confort ?? '' }}</span></div>
+              <span class="s">{{ s.analyse?.meteo?.confort ?? '' }}</span>
+              @if (d.proprietaire) { <span class="owner">Responsable : {{ d.proprietaire }}</span> }</div>
           }
           @if (sonar(); as h) {
             <div class="panel tile" role="listitem"><small>Distance</small><span class="v">{{ num(h.mesures['distance_cm'], ' cm') }}</span>
-              <span class="s">{{ s.analyse?.mouvement ?? '' }}</span></div>
+              <span class="s">{{ s.analyse?.mouvement ?? '' }}</span>
+              @if (h.proprietaire) { <span class="owner">Responsable : {{ h.proprietaire }}</span> }</div>
           }
           <div class="panel tile" role="listitem"><small>Présence</small><span class="v">{{ s.presence ? 'Oui' : 'Non' }}</span>
             <span class="s">{{ s.analyse?.visites ?? 0 }} visite(s) aujourd'hui</span></div>
