@@ -8,7 +8,7 @@ import { errorText } from '../lib/errors'
 import { useDialog } from '../hooks/useDialog'
 import { keys } from '../state/queries'
 import { useToast } from '../state/toast'
-import { useUI } from '../state/ui'
+import { useUI, type RequestKind } from '../state/ui'
 
 /** Demande d'un titre absent du catalogue. Le suivi (en attente, approuvée, en préparation, disponible) se fait ici et dans la fiche. */
 export function RequestDialog() {
@@ -18,13 +18,13 @@ export function RequestDialog() {
   const toast = useToast()
   const ref = useRef<HTMLDivElement>(null)
   const [name, setName] = useState('')
-  const [kind, setKind] = useState<'Movie' | 'Audiobook'>('Movie')
+  const [kind, setKind] = useState<RequestKind>('Movie')
   const [year, setYear] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   useDialog(request.open, closeRequest, ref, { initialFocus: '#rq-name' })
 
-  useEffect(() => { if (request.open) { setName(request.prefill); setError(null) } }, [request.open, request.prefill])
+  useEffect(() => { if (request.open) { setName(request.prefill); setError(null); if (request.kind) setKind(request.kind) } }, [request.open, request.prefill, request.kind])
   const mine = useQuery({ queryKey: keys.myRequests, queryFn: () => call(api.GET('/api/requests/mine')), enabled: request.open })
 
   const create = useMutation({
@@ -59,7 +59,7 @@ export function RequestDialog() {
           <label className="field"><span>{t('request.name')}</span><input id="rq-name" className="input" required maxLength={200} value={name} onChange={e => setName(e.target.value)} /></label>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <label className="field"><span>{t('request.kind')}</span>
-              <select className="select" value={kind} onChange={e => setKind(e.target.value as 'Movie' | 'Audiobook')}><option value="Movie">{t('nav.films')}</option><option value="Audiobook">{t('nav.audiobooks')}</option></select></label>
+              <select className="select" value={kind} onChange={e => setKind(e.target.value as RequestKind)}><option value="Movie">{t('nav.films')}</option><option value="Series">{t('nav.series')}</option><option value="Audiobook">{t('nav.audiobooks')}</option></select></label>
             <label className="field"><span>{t('request.year')}</span><input className="input tnum" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="2024" value={year} onChange={e => setYear(e.target.value.replace(/\D/g, ''))} /></label>
           </div>
           <label className="field"><span>{t('request.note')}</span><textarea className="textarea" style={{ minHeight: 80 }} maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></label>

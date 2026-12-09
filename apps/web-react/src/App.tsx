@@ -113,6 +113,7 @@ export function AppRoutes() {
         <Route element={<Gate><Shell /></Gate>}>
           <Route path="/" element={<HomePage />} />
           <Route path="/films" element={<BrowsePage kind="Movie" />} />
+          <Route path="/series" element={<BrowsePage kind="Series" />} />
           <Route path="/livres-audio" element={<BrowsePage kind="Audiobook" />} />
           <Route path="/ma-liste" element={<MyListPage />} />
           <Route path="/historique" element={<HistoryPage />} />

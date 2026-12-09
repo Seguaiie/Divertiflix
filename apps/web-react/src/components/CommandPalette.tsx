@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Clapperboard, Home, LifeBuoy, ListVideo, LogOut, PlusCircle, Search, Settings2, Sparkles, UserRound } from 'lucide-react'
+import { BookOpen, Clapperboard, Home, LifeBuoy, ListVideo, LogOut, PlusCircle, Search, Settings2, Sparkles, Tv, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -62,6 +62,7 @@ export function CommandPalette() {
   const actions = useMemo<Item[]>(() => [
     { id: 'home', kind: 'action', label: t('nav.home'), icon: Home, run: go('/') },
     { id: 'films', kind: 'action', label: t('nav.films'), icon: Clapperboard, run: go('/films') },
+    { id: 'series', kind: 'action', label: t('nav.series'), icon: Tv, run: go('/series') },
     { id: 'books', kind: 'action', label: t('nav.audiobooks'), icon: BookOpen, run: go('/livres-audio') },
     { id: 'list', kind: 'action', label: t('nav.myList'), icon: ListVideo, run: go('/ma-liste') },
     { id: 'assistant', kind: 'action', label: t('nav.assistant'), icon: Sparkles, run: () => { close(); ui.setAssistantOpen(true) } },

@@ -22,6 +22,7 @@ export const fr = {
   'nav.home': 'Accueil',
   'nav.homeAria': 'Divertiflix, retour à l\'accueil',
   'nav.films': 'Films',
+  'nav.series': 'Séries',
   'nav.audiobooks': 'Livres audio',
   'nav.myList': 'Ma liste',
   'nav.history': 'Historique',
@@ -243,6 +244,8 @@ export const fr = {
 
   'browse.filmsEyebrow': 'Catalogue',
   'browse.filmsHelp': 'Courts-métrages originaux et films libres de droits. Les titres « Sur demande » ne sont pas encore au catalogue.',
+  'browse.seriesEyebrow': 'À regarder en épisodes',
+  'browse.seriesHelp': 'Les séries de la médiathèque Jellyfin, avec leurs sous-titres. La lecture commence au premier épisode. Une série absente se demande en un clic.',
   'browse.booksEyebrow': 'À écouter',
   'browse.booksHelp': 'Extraits d\'oeuvres du domaine public, et votre bibliothèque Audiobookshelf une fois synchronisée.',
   'browse.search': 'Rechercher dans ce catalogue',

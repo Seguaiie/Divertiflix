@@ -14,8 +14,15 @@ import './BrowsePage.css'
 
 const SORTS = ['name', 'recent', 'rating', 'year'] as const
 
-/** Catalogue filtrable (films ou livres audio). Tout l'état est dans l'URL : une recherche se partage et survit au rechargement. */
-export function BrowsePage({ kind }: { kind: 'Movie' | 'Audiobook' }) {
+/** Textes propres à chaque catalogue ; recherche, filtres, tri, demandes et lecture sont communs. */
+const PAGE = {
+  Movie: { title: 'nav.films', eyebrow: 'browse.filmsEyebrow', help: 'browse.filmsHelp' },
+  Series: { title: 'nav.series', eyebrow: 'browse.seriesEyebrow', help: 'browse.seriesHelp' },
+  Audiobook: { title: 'nav.audiobooks', eyebrow: 'browse.booksEyebrow', help: 'browse.booksHelp' },
+} as const
+
+/** Catalogue filtrable (films, séries ou livres audio). Tout l'état est dans l'URL : une recherche se partage et survit au rechargement. */
+export function BrowsePage({ kind }: { kind: 'Movie' | 'Series' | 'Audiobook' }) {
   const { t, genre, plural } = useI18n()
   const { openRequest } = useUI()
   const [params, setParams] = useSearchParams()
@@ -24,8 +31,8 @@ export function BrowsePage({ kind }: { kind: 'Movie' | 'Audiobook' }) {
   const sort = (SORTS as readonly string[]).includes(params.get('sort') ?? '') ? params.get('sort')! : 'name'
   const onlyAvailable = params.get('dispo') === '1'
   const dq = useDebounced(q.trim(), 250)
-  const isBook = kind === 'Audiobook'
-  useDocumentTitle(isBook ? t('nav.audiobooks') : t('nav.films'))
+  const text = PAGE[kind]
+  useDocumentTitle(t(text.title))
 
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -63,9 +70,9 @@ export function BrowsePage({ kind }: { kind: 'Movie' | 'Audiobook' }) {
   return (
     <div className="page">
       <header className="page-head">
-        <p className="eyebrow">{isBook ? t('browse.booksEyebrow') : t('browse.filmsEyebrow')}</p>
-        <h1 className="display">{isBook ? t('nav.audiobooks') : t('nav.films')}</h1>
-        <p>{isBook ? t('browse.booksHelp') : t('browse.filmsHelp')}</p>
+        <p className="eyebrow">{t(text.eyebrow)}</p>
+        <h1 className="display">{t(text.title)}</h1>
+        <p>{t(text.help)}</p>
       </header>
 
       <div className="bf" role="search">
@@ -100,7 +107,7 @@ export function BrowsePage({ kind }: { kind: 'Movie' | 'Audiobook' }) {
         <div className="empty">
           <h2>{q ? t('browse.noResultsFor', { q }) : t('browse.noResults')}</h2>
           <p>{t('browse.noResultsHelp')}</p>
-          <button className="btn btn-accent" onClick={() => openRequest(q)}>{q ? t('browse.requestQ', { q }) : t('menu.request')}</button>
+          <button className="btn btn-accent" onClick={() => openRequest(q, kind)}>{q ? t('browse.requestQ', { q }) : t('menu.request')}</button>
         </div>
       )}
       {cards.length > 0 && <div className="grid">{cards.map(c => <PosterCard key={c.title.id} card={c} rated={false} />)}</div>}

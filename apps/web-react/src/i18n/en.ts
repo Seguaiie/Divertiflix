@@ -24,6 +24,7 @@ export const en: Record<Key, string> & Record<string, string> = {
   'nav.home': 'Home',
   'nav.homeAria': 'Divertiflix, back to home',
   'nav.films': 'Films',
+  'nav.series': 'Series',
   'nav.audiobooks': 'Audiobooks',
   'nav.myList': 'My list',
   'nav.history': 'History',
@@ -245,6 +246,8 @@ export const en: Record<Key, string> & Record<string, string> = {
 
   'browse.filmsEyebrow': 'Catalogue',
   'browse.filmsHelp': 'Original short films and royalty-free films. Titles marked "On request" are not in the catalogue yet.',
+  'browse.seriesEyebrow': 'Watch episode by episode',
+  'browse.seriesHelp': 'Series from the Jellyfin library, with their subtitles. Playback starts at the first episode. A missing series can be requested in one click.',
   'browse.booksEyebrow': 'To listen to',
   'browse.booksHelp': 'Public-domain excerpts, plus your Audiobookshelf library once synchronised.',
   'browse.search': 'Search this catalogue',

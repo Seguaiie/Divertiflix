@@ -1,4 +1,4 @@
-import { BookOpen, BrainCircuit, Clapperboard, Gamepad2, History, Home, LifeBuoy, Languages, ListVideo, LogOut, PlusCircle, Search, Settings2, Sparkles, Trophy, UserRound } from 'lucide-react'
+import { BookOpen, BrainCircuit, Clapperboard, Gamepad2, History, Home, LifeBuoy, Languages, ListVideo, LogOut, PlusCircle, Search, Settings2, Sparkles, Trophy, Tv, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useI18n } from '../i18n'
@@ -50,6 +50,7 @@ export function Nav() {
   const links = [
     { to: '/', label: t('nav.home'), icon: Home, end: true },
     { to: '/films', label: t('nav.films'), icon: Clapperboard },
+    { to: '/series', label: t('nav.series'), icon: Tv },
     { to: '/livres-audio', label: t('nav.audiobooks'), icon: BookOpen },
     { to: '/ma-liste', label: t('nav.myList'), icon: ListVideo },
     { to: '/domingo', label: t('nav.domingo'), icon: Trophy },
