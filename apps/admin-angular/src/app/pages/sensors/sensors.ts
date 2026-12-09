@@ -102,27 +102,27 @@ const KNOWN = new Set(['dht11', 'hcsr04']);
           @if (dht(); as d) {
             <div class="panel tile" role="listitem"><small>Température</small><span class="v">{{ num(d.mesures['temperature_c'], ' °C') }}</span>
               <span class="s">@if (s.analyse?.jour; as j) { min {{ num(j.t_min, '°') }} · max {{ num(j.t_max, '°') }} aujourd'hui }</span>
-              @if (d.proprietaire) { <span class="owner">Responsable : {{ d.proprietaire }}</span> }</div>
+              @if (d.proprietaire) { <span class="owner">{{ owners(d.proprietaire) }}</span> }</div>
             <div class="panel tile" role="listitem"><small>Humidité</small><span class="v">{{ num(d.mesures['humidite_pct'], ' %', 0) }}</span>
               <span class="s">@if (s.analyse?.jour; as j) { min {{ num(j.h_min, ' %', 0) }} · max {{ num(j.h_max, ' %', 0) }} }</span>
-              @if (d.proprietaire) { <span class="owner">Responsable : {{ d.proprietaire }}</span> }</div>
+              @if (d.proprietaire) { <span class="owner">{{ owners(d.proprietaire) }}</span> }</div>
             <div class="panel tile" role="listitem"><small>Point de rosée</small><span class="v">{{ num(d.mesures['point_rosee_c'], ' °C') }}</span>
               <span class="s">condensation : {{ s.analyse?.meteo?.risque_condensation ?? '—' }}</span>
-              @if (d.proprietaire) { <span class="owner">Responsable : {{ d.proprietaire }}</span> }</div>
+              @if (d.proprietaire) { <span class="owner">{{ owners(d.proprietaire) }}</span> }</div>
             <div class="panel tile" role="listitem"><small>Humidex</small><span class="v">{{ num(d.mesures['humidex'], '') }}</span>
               <span class="s">{{ s.analyse?.meteo?.confort ?? '' }}</span>
-              @if (d.proprietaire) { <span class="owner">Responsable : {{ d.proprietaire }}</span> }</div>
+              @if (d.proprietaire) { <span class="owner">{{ owners(d.proprietaire) }}</span> }</div>
           }
           @if (sonar(); as h) {
             <div class="panel tile" role="listitem"><small>Distance</small><span class="v">{{ num(h.mesures['distance_cm'], ' cm') }}</span>
               <span class="s">{{ s.analyse?.mouvement ?? '' }}</span>
-              @if (h.proprietaire) { <span class="owner">Responsable : {{ h.proprietaire }}</span> }</div>
+              @if (h.proprietaire) { <span class="owner">{{ owners(h.proprietaire) }}</span> }</div>
           }
           @for (c of others(); track c.nom) {
             @for (m of measures(c); track m.key) {
               <div class="panel tile" role="listitem"><small>{{ m.label }}</small><span class="v">{{ m.text ?? num(m.value, m.unit, m.digits) }}</span>
                 <span class="s">{{ c.etat === 'ok' ? (c.niveau ?? sensorLabel(c.nom)) : 'capteur en défaut' }}</span>
-                @if (c.proprietaire) { <span class="owner">Responsable : {{ c.proprietaire }}</span> }</div>
+                @if (c.proprietaire) { <span class="owner">{{ owners(c.proprietaire) }}</span> }</div>
             }
           }
           <div class="panel tile" role="listitem"><small>Présence</small><span class="v">{{ s.presence ? 'Oui' : 'Non' }}</span>
@@ -149,7 +149,7 @@ const KNOWN = new Set(['dht11', 'hcsr04']);
               @for (c of s.capteurs; track c.nom) {
                 <li><div class="sensor"><span class="t">{{ sensorLabel(c.nom) }}</span>
                   <span class="chip" [attr.data-tone]="c.etat === 'ok' ? 'ok' : 'bad'">{{ c.etat === 'ok' ? 'OK' : 'En défaut' }}</span></div>
-                  <p>{{ c.proprietaire ? 'Responsable : ' + c.proprietaire + ' · ' : '' }}{{ health(c.nom) }}{{ c.detail ? ' · ' + c.detail : '' }}</p></li>
+                  <p>{{ c.proprietaire ? owners(c.proprietaire) + ' · ' : '' }}{{ health(c.nom) }}{{ c.detail ? ' · ' + c.detail : '' }}</p></li>
               }
               <li><div class="sensor"><span class="t">MQTT {{ s.mqtt?.hote ? '(' + s.mqtt!.hote + ')' : '' }}</span>
                 <span class="chip" [attr.data-tone]="s.mqtt?.connecte ? 'ok' : 'bad'">{{ s.mqtt?.connecte ? 'Connecté' : 'Déconnecté' }}</span></div>
@@ -250,6 +250,12 @@ export class Sensors {
 
   private loadSeries(): void {
     this.http.get<PiSeries>('/api/admin/iot/serie').subscribe({ next: s => this.raw.set(s), error: () => {} });
+  }
+
+  /** « Responsable : Alexi », ou « Responsables : Alexi et Maxence » quand plusieurs personnes partagent le capteur. */
+  protected owners(who: string | null | undefined): string {
+    const many = !!who && /,| et | & /.test(who);
+    return `${many ? 'Responsables' : 'Responsable'} : ${who ?? ''}`;
   }
 
   protected measures(c: PiSensor) {

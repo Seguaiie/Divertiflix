@@ -12,7 +12,7 @@ const state = (over: Partial<PiState> = {}): PiState => ({
   mqtt: { connecte: true, hote: '192.168.6.81', racine: 'divertiflix/iot/homepi' },
   capteurs: [
     { nom: 'hcsr04', proprietaire: 'Abdoullah', etat: 'ok', mesures: { distance_cm: 98.2 } },
-    { nom: 'dht11', proprietaire: 'Alexi', etat: 'ok', mesures: { temperature_c: 22.6, humidite_pct: 30, point_rosee_c: 4.1, humidex: 21.6 } },
+    { nom: 'dht11', proprietaire: 'Alexi et Maxence', etat: 'ok', mesures: { temperature_c: 22.6, humidite_pct: 30, point_rosee_c: 4.1, humidex: 21.6 } },
   ],
   analyse: {
     score: 100, verdict: 'Excellent', niveau: 'ok', visites: 5, mouvement: 'stable',
@@ -59,7 +59,7 @@ describe('Sensors', () => {
     // Sous chaque mesure, le responsable du capteur qui la produit.
     const owners = [...el.querySelectorAll('.tiles .tile')].map(t => [t.querySelector('small')!.textContent, t.querySelector('.owner')?.textContent ?? null]);
     expect(owners).toEqual([
-      ['Température', 'Responsable : Alexi'], ['Humidité', 'Responsable : Alexi'], ['Point de rosée', 'Responsable : Alexi'], ['Humidex', 'Responsable : Alexi'],
+      ['Température', 'Responsables : Alexi et Maxence'], ['Humidité', 'Responsables : Alexi et Maxence'], ['Point de rosée', 'Responsables : Alexi et Maxence'], ['Humidex', 'Responsables : Alexi et Maxence'],
       ['Distance', 'Responsable : Abdoullah'], ['Présence', null], ['Santé de la station', null],
     ]);
     expect(el.textContent).toContain('Connecté');
@@ -125,7 +125,7 @@ describe('Sensors', () => {
     const tiles = [...el.querySelectorAll('.tiles .tile')].map(t => [t.querySelector('small')!.textContent, t.querySelector('.v')!.textContent, t.querySelector('.owner')?.textContent ?? null]);
     expect(tiles).toContainEqual(['Luminosité', '63 %', 'Responsable : Émilien']);
     expect(tiles).toContainEqual(['Tension', '2,09 V', 'Responsable : Émilien']);
-    expect(tiles.find(t => t[0] === 'Température')![2]).toBe('Responsable : Alexi');
+    expect(tiles.find(t => t[0] === 'Température')![2]).toBe('Responsables : Alexi et Maxence');
     expect(el.textContent).toContain('Photorésistance · luminosité');
     const charts = [...el.querySelectorAll('app-line-chart figcaption strong')].map(c => c.textContent);
     expect(charts).toEqual(['Température', 'Humidité', 'Distance (HC-SR04)', 'Luminosité (photorésistance)']);
