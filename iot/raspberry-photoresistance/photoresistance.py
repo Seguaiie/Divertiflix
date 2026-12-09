@@ -155,7 +155,7 @@ class Etat:
                     "proprietaire": self.args.proprietaire or None,
                     "etat": "ok" if frais else "ko",
                     "detail": "" if frais else ("aucune mesure encore" if m is None else f"dernière mesure il y a {int(age)} s"),
-                    "mesures": {k: m[k] for k in ("luminosite_pct", "tension_v")} if m else {},
+                    "mesures": {k: m[k] for k in ("luminosite_pct", "tension_v") if k in m} if m else {},
                     "niveau": m["niveau"] if m else None,
                     "mode": self.args.mode,
                     "ok": self.ok,
@@ -276,6 +276,13 @@ def mesurer(lecteur: Lecteur, args: argparse.Namespace) -> dict | None:
     pct = max(0.0, min(100.0, t / VREF * 100))
     if args.inverser:
         pct = 100.0 - pct
+    if args.mode == "gpio":
+        # S branché directement sur un GPIO : seulement au-dessus ou en dessous du seuil (~1,6 V) du Pi. 100 = clair, 0 = sombre ;
+        # pas de tension à publier, elle n'est pas mesurée.
+        return {
+            "capteur": NOM, "appareil": args.appareil, "proprietaire": args.proprietaire or None,
+            "luminosite_pct": pct, "niveau": "clair" if pct >= 50 else "sombre", "mode": args.mode, "horodatage": int(time.time()),
+        }
     return {
         "capteur": NOM,
         "appareil": args.appareil,

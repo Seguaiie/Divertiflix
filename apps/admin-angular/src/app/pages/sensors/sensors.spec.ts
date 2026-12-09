@@ -132,4 +132,23 @@ describe('Sensors', () => {
     expect(el.querySelector('.err[data-tone=warn]')?.textContent).toContain('192.168.6.96:8081 : Station de capteurs injoignable.');
     vi.useRealTimers();
   });
+
+  it('photorésistance sur un GPIO (sans convertisseur) : « Clair » ou « Sombre » plutôt qu\'un pourcentage', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    vi.setSystemTime(NOW);
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(Sensors);
+    const ctl = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    ctl.expectOne('/api/admin/iot/liens').flush({ tableau: null, grafana: null, courtier: null });
+    ctl.expectOne('/api/admin/iot/etat').flush(state({
+      capteurs: [{ nom: 'photoresistance', proprietaire: 'Émilien', etat: 'ok', niveau: 'sombre', mode: 'gpio', mesures: { luminosite_pct: 0 } }],
+    }));
+    ctl.expectOne('/api/admin/iot/serie').flush(series);
+    fixture.detectChanges();
+    const tile = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tiles .tile')].find(t => t.querySelector('small')!.textContent === 'Luminosité')!;
+    expect(tile.querySelector('.v')!.textContent).toBe('Sombre');
+    expect(tile.querySelector('.owner')!.textContent).toBe('Responsable : Émilien');
+    vi.useRealTimers();
+  });
 });

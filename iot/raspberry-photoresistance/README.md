@@ -12,7 +12,19 @@ Le Raspberry Pi n'a pas d'entrée analogique, et ce module n'a pas de comparateu
 lumière. Il faut donc un convertisseur analogique-numérique. Sans convertisseur, `--mode gpio` ne donne que clair ou sombre, avec un
 seuil fixe.
 
-## Câblage avec un ADS1115 (recommandé)
+## Câblage actuel : S sur la broche 11 (GPIO17), sans convertisseur
+
+| Photorésistance | Raspberry Pi |
+|---|---|
+| **S** | GPIO17, broche 11 |
+| **+** | 3,3 V, broche 17 (pas 5 V : un GPIO ne supporte que 3,3 V) |
+| **−** | masse, broche 9 |
+
+`LDR_MODE=gpio` (déjà réglé dans `photoresistance.env.example`). Le Pi lit la broche comme haute ou basse : le back-office montre
+« clair » (100 %) ou « sombre » (0 %). Le seuil (~1,6 V) dépend de la résistance fixe du module ; si le résultat est inversé (sombre
+en pleine lumière), mettre `LDR_INVERSER=1`. Pour une vraie mesure graduée, ajouter un ADS1115 comme ci-dessous.
+
+## Câblage avec un ADS1115 (mesure graduée)
 
 | De | Vers |
 |---|---|

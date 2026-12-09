@@ -10,7 +10,7 @@ import { LineChart, type Point } from './line-chart';
 /** Forme de /api/etat du Pi « homepi » (relayée par /api/admin/iot/etat, sans l'historique brut). Champs lus seulement. */
 export interface PiSensor {
   nom: string; proprietaire?: string; etat: string; detail?: string;
-  mesures: Record<string, number | null>; ok?: number; ko?: number; niveau?: string | null;
+  mesures: Record<string, number | null>; ok?: number; ko?: number; niveau?: string | null; mode?: string;
 }
 export interface PiState {
   appareil: string; version?: string; ip?: string; uptime_s?: number; maintenant?: number; simulation?: boolean;
@@ -120,7 +120,7 @@ const KNOWN = new Set(['dht11', 'hcsr04']);
           }
           @for (c of others(); track c.nom) {
             @for (m of measures(c); track m.key) {
-              <div class="panel tile" role="listitem"><small>{{ m.label }}</small><span class="v">{{ num(m.value, m.unit, m.digits) }}</span>
+              <div class="panel tile" role="listitem"><small>{{ m.label }}</small><span class="v">{{ m.text ?? num(m.value, m.unit, m.digits) }}</span>
                 <span class="s">{{ c.etat === 'ok' ? (c.niveau ?? sensorLabel(c.nom)) : 'capteur en défaut' }}</span>
                 @if (c.proprietaire) { <span class="owner">Responsable : {{ c.proprietaire }}</span> }</div>
             }
@@ -253,7 +253,12 @@ export class Sensors {
   }
 
   protected measures(c: PiSensor) {
-    return Object.entries(c.mesures ?? {}).map(([key, value]) => ({ key, value, ...(MEASURE[key] ?? { label: key, unit: '', digits: 1 }) }));
+    // Photorésistance branchée sans convertisseur (mode gpio) : seulement clair ou sombre, pas de pourcentage à afficher.
+    const binary = c.mode === 'gpio' && !!c.niveau;
+    return Object.entries(c.mesures ?? {}).map(([key, value]) => ({
+      key, value, ...(MEASURE[key] ?? { label: key, unit: '', digits: 1 }),
+      text: binary && key === 'luminosite_pct' ? c.niveau!.charAt(0).toUpperCase() + c.niveau!.slice(1) : null,
+    }));
   }
 
   protected tone(level?: string): Tone { return TONE[(level ?? '').toLowerCase()] ?? 'muted'; }
