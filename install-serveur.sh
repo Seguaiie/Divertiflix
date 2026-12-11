@@ -121,9 +121,11 @@ fi
 id "$APP_USER" >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin "$APP_USER"
 gpasswd -d "$APP_USER" docker >/dev/null 2>&1 || true   # retire l'acces laisse par une ancienne version du script
 install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"
+# --delete : tout ce qui n'est pas dans le dépôt disparaît de $APP_DIR à chaque déploiement (sauf .env, publish, backups).
+# Les sauvegardes de la base vont dans /var/backups/divertiflix, hors de ce dossier.
 rsync -a --delete \
   --exclude .git --exclude node_modules --exclude dist --exclude .angular --exclude .logs \
-  --exclude bin --exclude obj --exclude .env --exclude publish \
+  --exclude bin --exclude obj --exclude .env --exclude publish --exclude backups \
   "$SRC_DIR"/ "$APP_DIR"/
 chown -R "$APP_USER":"$APP_USER" "$APP_DIR"
 
