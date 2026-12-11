@@ -36,7 +36,8 @@
 #   PUSH_VAPID_PRIVATE_KEY=  clé privée VAPID correspondante ; mémorisée (Push__PrivateKey), jamais envoyée au navigateur
 #                            les deux clés se génèrent avec `npx --yes web-push generate-vapid-keys` ; sans elles, inactif
 #   PUSH_VAPID_SUBJECT=      mailto: ou URL du site exigé par la norme Web Push ; mémorisé (Push__Subject)
-#   ADMIN_HOST=backend.home.arpa  nom qui ouvre directement le back-office (/ → /admin/) ; mémorisé dans .env ; « - » pour désactiver
+#   ADMIN_HOST=backend.home.arpa  nom(s) qui ouvrent directement le back-office (/ → /admin/), séparés par des virgules
+#                      (ex. backend.home.arpa,backend.divertiflix.stream) ; mémorisé dans .env ; « - » pour désactiver
 #   TRUSTED_PROXY=     adresse du mandataire devant Divertiflix (ex. 192.168.8.240 pour Traefik) : nginx lit alors l'adresse réelle des
 #                      visiteurs dans X-Forwarded-For (limites de débit par personne, pas par mandataire) ; mémorisé dans .env
 #   ASSISTANT_LLM_URL=  serveur Ollama de l'assistant (ex. http://192.168.8.168:11434) : l'assistant comprend alors les envies floues et la
@@ -211,10 +212,14 @@ fi
 # Ces valeurs finissent dans .env (lu par systemd et docker compose) et dans la configuration nginx : caractères d'un nom d'hôte ou d'une
 # adresse courante seulement.
 case $DOMAIN in *[!A-Za-z0-9.-]*) echo "DOMAIN invalide : $DOMAIN"; exit 1;; esac
+# Port local où arrive le tunnel Cloudflare du portail public (cloudflared -> http://127.0.0.1:8088) ; back-office exclu.
+PUBLIC_PORT=8088
 # Nom réservé au back-office : fourni une fois puis relu dans .env, backend.home.arpa par défaut.
 [ -z "${ADMIN_HOST:-}" ] || env_set ADMIN_HOST "$ADMIN_HOST"
 ADMIN_HOST=$(env_get ADMIN_HOST); ADMIN_HOST=${ADMIN_HOST:-backend.home.arpa}
-case $ADMIN_HOST in *[!A-Za-z0-9.-]*) [ "$ADMIN_HOST" = - ] || { echo "ADMIN_HOST invalide : $ADMIN_HOST"; exit 1; };; esac
+case $ADMIN_HOST in *[!A-Za-z0-9.,-]*) [ "$ADMIN_HOST" = - ] || { echo "ADMIN_HOST invalide : $ADMIN_HOST"; exit 1; };; esac
+# Expression nginx : « backend.home.arpa,backend.divertiflix.stream » -> ^(backend\.home\.arpa|backend\.divertiflix\.stream)$
+ADMIN_HOST_RE="^($(printf '%s' "$ADMIN_HOST" | sed 's/\./\\./g; s/,/|/g'))\$"
 case $CERTBOT_EMAIL in *[!A-Za-z0-9.@_+-]*) echo "CERTBOT_EMAIL invalide : $CERTBOT_EMAIL"; exit 1;; esac
 if [ -n "$DOMAIN" ]; then env_set DOMAIN "$DOMAIN"; fi
 if [ -n "$CERTBOT_EMAIL" ]; then env_set CERTBOT_EMAIL "$CERTBOT_EMAIL"; fi
@@ -391,8 +396,13 @@ cat > "$SITE" <<EOF
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
+    # Entrée du tunnel Cloudflare (divertiflix.stream) : locale seulement. Le portail y est servi, le back-office non (voir /admin/).
+    listen 127.0.0.1:$PUBLIC_PORT;
     server_name ${DOMAIN:-_};
     client_max_body_size 10m;
+    # Redirections relatives (« Location: /admin/ ») : derrière un tunnel ou un mandataire HTTPS, nginx ne voit que du HTTP et
+    # écrirait sinon http://<nom interne>/… dans ses redirections.
+    absolute_redirect off;
     access_log /var/log/nginx/access.log divertiflix;
 
     # La compression est réglée ici et non au niveau http : le nginx.conf d'Ubuntu y active déjà gzip, et une seconde
@@ -456,7 +466,19 @@ server {
         proxy_set_header Connection \$connection_upgrade;
     }
 
+    # Back-office : réseau interne seulement. Par le tunnel public, il n'existe pas (404), pas plus que ses API.
+    location /api/admin/ {
+        if (\$server_port = $PUBLIC_PORT) { return 404; }
+        proxy_pass http://127.0.0.1:5080;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
     location /admin/ {
+        if (\$server_port = $PUBLIC_PORT) { return 404; }
         alias $WWW/admin/;
         try_files \$uri \$uri/ /admin/index.html;
         include /etc/nginx/snippets/divertiflix-security.conf;
@@ -472,7 +494,7 @@ server {
 
     location / {
         # Arrivé par le nom du back-office ($ADMIN_HOST) : on y reste. / mène à /admin/, /sensors à /admin/sensors.
-        if (\$host = "$ADMIN_HOST") { return 302 /admin\$request_uri; }
+        if (\$host ~* "$ADMIN_HOST_RE") { return 302 /admin\$request_uri; }
         root $WWW/web;
         try_files \$uri /index.html;
         include /etc/nginx/snippets/divertiflix-security.conf;
