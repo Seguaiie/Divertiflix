@@ -565,7 +565,9 @@ echo "   API      : $(systemctl is-active divertiflix-api)  (journalctl -u diver
 echo "   Site     : $SCHEME://${DOMAIN:-<IP du serveur>}/        Back-office : $SCHEME://${DOMAIN:-<IP du serveur>}/admin/"
 if [ "$NEW_SECRETS" = 1 ]; then
   # Le mot de passe généré ne s'affiche que dans un terminal : lancé par le pipeline, le script écrirait ce secret dans le journal du job.
-  if [ -z "$ADMIN_PASSWORD" ] && [ -t 1 ]; then
+  if ! grep -q '^Seed__AdminPassword=.' "$ENV_FILE"; then
+    echo "   Admin    : pas de compte local (back-office par Active Directory ; secours : Seed__AdminPassword dans $ENV_FILE)"
+  elif [ -z "$ADMIN_PASSWORD" ] && [ -t 1 ]; then
     echo "   Admin    : $(grep '^Seed__AdminLogin=' "$ENV_FILE" | cut -d= -f2) / $(grep '^Seed__AdminPassword=' "$ENV_FILE" | cut -d= -f2)"
   else
     echo "   Admin    : $(grep '^Seed__AdminLogin=' "$ENV_FILE" | cut -d= -f2) (mot de passe : ligne Seed__AdminPassword de $ENV_FILE)"

@@ -16,7 +16,7 @@ namespace Divertiflix.Api.Controllers;
 [ApiController, Route("api/auth"), EnableRateLimiting("auth")]
 public class AuthController(DivertiflixDbContext db, TokenService tokens, LoginThrottle throttle, Audit audit, AccountGuard accounts, AudiobookshelfAccounts absAccounts, ActiveDirectoryAuth ad) : ControllerBase
 {
-    private static readonly PasswordHasher<User> Hasher = new();
+    private static readonly Argon2PasswordHasher<User> Hasher = new();
     // Hash factice : un compte inexistant coûte autant de temps qu'un mauvais mot de passe (pas d'énumération par chronométrage).
     private static readonly string DummyHash = Hasher.HashPassword(new User(), "divertiflix-dummy-password");
     // Deux onglets peuvent rafraîchir en même temps avec le même jeton : le second arrive juste après la rotation du premier.
@@ -98,6 +98,8 @@ public class AuthController(DivertiflixDbContext db, TokenService tokens, LoginT
             return this.Err(401, "Identifiants invalides.");
         }
         attempt.Succeeded();
+        // Ancien hash (PBKDF2) ou paramètres Argon2id dépassés : refait maintenant que le mot de passe est connu ; enregistré par IssueAsync.
+        if (verdict == PasswordVerificationResult.SuccessRehashNeeded) user.PasswordHash = Hasher.HashPassword(user, req.Password);
         return await IssueAsync(user);
     }
 

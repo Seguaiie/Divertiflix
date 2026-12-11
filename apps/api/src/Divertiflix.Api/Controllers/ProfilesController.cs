@@ -1,3 +1,4 @@
+using Divertiflix.Api.Auth;
 using System.ComponentModel.DataAnnotations;
 using Divertiflix.Api.Dtos;
 using Divertiflix.Api.Media;
@@ -46,7 +47,7 @@ public class ProfilesController(DivertiflixDbContext db, CatalogCache cache, Aud
 
     // ------------------------------------------------------------------ Code et contrôle parental
 
-    private static readonly Microsoft.AspNetCore.Identity.PasswordHasher<Profile> PinHasher = new();
+    private static readonly Argon2PasswordHasher<Profile> PinHasher = new();
 
     /// <summary>Pose ou retire le code du profil, et règle sa restriction d'âge. Géré par le compte, pas par le profil : pas besoin de l'ancien code.</summary>
     [HttpPut("{id:guid}/lock")]
@@ -66,11 +67,17 @@ public class ProfilesController(DivertiflixDbContext db, CatalogCache cache, Aud
     [HttpPost("{id:guid}/unlock")]
     public async Task<IActionResult> Unlock(Guid id, ProfileUnlock req)
     {
-        var p = await db.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id && p.UserId == UserId);
+        var p = await db.Profiles.FirstOrDefaultAsync(p => p.Id == id && p.UserId == UserId);
         if (p is null) return NotFound();
         if (p.PinHash is null) return this.Err(409, "Ce profil n'a pas de code.");
         var verdict = PinHasher.VerifyHashedPassword(p, p.PinHash, req.Pin);
-        return verdict == Microsoft.AspNetCore.Identity.PasswordVerificationResult.Failed ? this.Err(403, "Code incorrect.") : NoContent();
+        if (verdict == Microsoft.AspNetCore.Identity.PasswordVerificationResult.Failed) return this.Err(403, "Code incorrect.");
+        if (verdict == Microsoft.AspNetCore.Identity.PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            p.PinHash = PinHasher.HashPassword(p, req.Pin.Trim());   // ancien code PBKDF2 : passe en Argon2id
+            await db.SaveChangesAsync();
+        }
+        return NoContent();
     }
 
     // ------------------------------------------------------------------ Historique

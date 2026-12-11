@@ -1,3 +1,4 @@
+using Divertiflix.Api.Auth;
 using Divertiflix.Api.Media;
 using Divertiflix.Domain;
 using Divertiflix.Infrastructure;
@@ -25,13 +26,14 @@ public static class Seeder
 
     private static async Task SeedAdminAsync(DivertiflixDbContext db, IServiceProvider sp, IConfiguration config)
     {
-        // Compte admin par défaut (dev). En dehors de Development, Seed:AdminPassword est obligatoire.
+        // Compte admin local, facultatif : sans Seed:AdminPassword (Seed__AdminPassword dans .env), aucun n'est créé et le
+        // back-office passe par Active Directory. Secours si l'AD est indisponible : remettre Seed__AdminPassword et redémarrer l'API.
+        // En développement seulement, un mot de passe par défaut évite de configurer quoi que ce soit.
         var login = (config["Seed:AdminLogin"] ?? "root").Trim().ToLowerInvariant();
         var password = config["Seed:AdminPassword"];
-        if (password is null)
+        if (string.IsNullOrEmpty(password))
         {
-            if (!sp.GetRequiredService<IHostEnvironment>().IsDevelopment())
-                throw new InvalidOperationException("Seed:AdminPassword doit être défini hors développement (variable Seed__AdminPassword).");
+            if (!sp.GetRequiredService<IHostEnvironment>().IsDevelopment()) return;
             password = "boom123$";
         }
 
@@ -45,7 +47,7 @@ public static class Seeder
             db.Users.Add(admin);
         }
         admin.Email = login;
-        admin.PasswordHash = new PasswordHasher<User>().HashPassword(admin, password);
+        admin.PasswordHash = new Argon2PasswordHasher<User>().HashPassword(admin, password);
     }
 
     /// <summary>Action du journal d'audit qui marque une version du catalogue de démonstration comme appliquée (la rétention ne la purge jamais).</summary>

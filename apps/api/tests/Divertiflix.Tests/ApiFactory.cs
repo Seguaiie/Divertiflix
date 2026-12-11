@@ -32,7 +32,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         ["RateLimit:AuthPerMinute"] = "100000", ["RateLimit:WritePerMinute"] = "100000", ["RateLimit:AssistantPerMinute"] = "100000",
         ["RateLimit:SyncPerMinute"] = "100000", ["RateLimit:MediaPerMinute"] = "100000",
-        ["HomeServices:Enabled"] = "false",   // pas de sonde de fond vers les vrais services *.home.arpa pendant les tests
+        ["HomeServices:Enabled"] = "false",
+        // Argon2id allégé (8 Mio, 1 passe) : des centaines de connexions par suite de tests. La production garde les défauts OWASP.
+        ["Passwords:MemoryKiB"] = "8192", ["Passwords:Iterations"] = "1",   // pas de sonde de fond vers les vrais services *.home.arpa pendant les tests
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

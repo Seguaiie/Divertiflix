@@ -19,6 +19,8 @@ var builder = WebApplication.CreateBuilder(args);
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
 if (jwt.Key.Length < 32) throw new InvalidOperationException("Jwt:Key doit contenir au moins 32 caractères (variable d'environnement Jwt__Key).");
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
+// Mots de passe et codes de profil : Argon2id (section « Passwords », défauts OWASP).
+Argon2Config.Configure(Argon2Settings.From(builder.Configuration));
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<StreamSigner>();
 // Active Directory : connexion avec l'identifiant et le mot de passe de l'annuaire (inactif tant que ActiveDirectory__Host et __Domain manquent).

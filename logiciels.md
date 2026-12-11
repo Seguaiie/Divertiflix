@@ -25,6 +25,7 @@ plutôt viser le .NET/Node système : `DOTNET_ROOT=/usr/share/dotnet`, `PATH=/us
 | Microsoft.AspNetCore.OpenApi | 9.0.20 | Api |
 | Microsoft.EntityFrameworkCore.Design | 9.0.x | Api |
 | MQTTnet | 5.2.0 | Api |
+| Konscious.Security.Cryptography.Argon2 | 1.3.1 | Api (mots de passe et codes de profil en Argon2id) |
 | xunit 2.9.2, xunit.runner.visualstudio 2.8.2, Microsoft.NET.Test.Sdk 17.12.0, coverlet.collector 6.0.2 | | Tests |
 | Microsoft.AspNetCore.Mvc.Testing | 9.0.x | Tests |
 | Microsoft.AspNetCore.SignalR.Client | 9.0.x | Tests |

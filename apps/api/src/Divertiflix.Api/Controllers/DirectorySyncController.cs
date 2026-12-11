@@ -44,7 +44,7 @@ public class DirectorySyncController(DivertiflixDbContext db, IConfiguration con
         var adminGroup = config["DirectorySync:AdminGroup"] ?? "Divertiflix-Admins";
         var supportGroup = config["DirectorySync:SupportGroup"] ?? "Divertiflix-Support";
         var maxRatio = config.GetValue<double?>("DirectorySync:MaxDeactivationRatio") ?? 0.5;
-        var hasher = new PasswordHasher<User>();
+        var hasher = new Argon2PasswordHasher<User>();
 
         // Un élément null (System.Text.Json l'accepte dans la liste) est un compte invalide comme un autre.
         var usable = req.Accounts.Where(a => a is not null && UsableEmail(EmailOf(a))).ToList();
