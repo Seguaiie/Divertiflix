@@ -344,6 +344,9 @@ HDR
   # HSTS seulement quand HTTPS est prévu : un navigateur retient l'engagement un an.
   if [ -n "$HTTPS_MODE" ]; then
     echo 'add_header Strict-Transport-Security "max-age=31536000" always;'
+  else
+    # Entrée publique seulement (variable vide ailleurs : en-tête non envoyé). Voir les « map » du site.
+    echo 'add_header Strict-Transport-Security $divertiflix_public_hsts always;'
   fi
 } > /etc/nginx/snippets/divertiflix-security.conf
 
@@ -393,6 +396,17 @@ SITE_PREV=$(mktemp)
 trap 'rm -f "$SITE_PREV"' EXIT
 cp -p "$SITE" "$SITE_PREV" 2>/dev/null || : > "$SITE_PREV"
 cat > "$SITE" <<EOF
+# Entrée publique (tunnel Cloudflare, port $PUBLIC_PORT) : Cloudflare dit dans X-Forwarded-Proto si le visiteur est arrivé en http.
+# Il est alors renvoyé vers https, et HSTS fait retenir HTTPS au navigateur. Le réseau interne (port 80) n'est pas concerné.
+map "\$server_port:\$http_x_forwarded_proto" \$divertiflix_public_http {
+    "$PUBLIC_PORT:http" 1;
+    default 0;
+}
+map \$server_port \$divertiflix_public_hsts {
+    $PUBLIC_PORT "max-age=31536000";
+    default "";
+}
+
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
@@ -403,6 +417,7 @@ server {
     # Redirections relatives (« Location: /admin/ ») : derrière un tunnel ou un mandataire HTTPS, nginx ne voit que du HTTP et
     # écrirait sinon http://<nom interne>/… dans ses redirections.
     absolute_redirect off;
+    if (\$divertiflix_public_http) { return 301 https://\$host\$request_uri; }
     access_log /var/log/nginx/access.log divertiflix;
 
     # La compression est réglée ici et non au niveau http : le nginx.conf d'Ubuntu y active déjà gzip, et une seconde
