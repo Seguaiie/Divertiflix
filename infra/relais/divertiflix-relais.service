@@ -1,0 +1,18 @@
+[Unit]
+Description=Tunnel SSH du portail Divertiflix vers le relais AWS (divertiflix.stream)
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+User=adminweb
+# Publie le portail (nginx 127.0.0.1:8088, back-office exclu) sur 127.0.0.1:8088 du VPS, où cloudflared le prend.
+# Port 443 : le seul port sortant autorisé par le réseau avec 80/8080/8443.
+Environment=AUTOSSH_GATETIME=0
+ExecStart=/usr/bin/autossh -M 0 -N -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes \
+  -o BatchMode=yes -o StrictHostKeyChecking=yes -i /home/adminweb/.ssh/id_ed25519_tunnel -p 443 \
+  -R 127.0.0.1:8088:127.0.0.1:8088 tunnel@15.222.189.111
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
